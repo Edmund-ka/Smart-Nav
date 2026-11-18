@@ -62,7 +62,9 @@ struct NavigationSession {
                 ? (route.steps.first?.edge.stairs == .yes
                     ? "Stairs ahead at Boyd Hall. Descend to the sidewalk when ready. Argus navigation started."
                     : "Argus navigation started. Confirm your position at the route start.")
-                : "\(source == .simulation ? "Simulation" : "Recorded replay") started. Map data may be unverified.")
+                : source == .simulation
+                    ? "Navigation started."
+                    : "Recorded replay started. Map data may be unverified.")
     }
 
     /// Passing sensor time as `now` makes replay speed irrelevant to decision timing.

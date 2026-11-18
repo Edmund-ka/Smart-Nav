@@ -142,6 +142,8 @@ struct GuidancePanel: View {
     let destination: String
     let simulated: Bool
     let listening: Bool
+    /// Walking-speed multiplier for a simulated walk; nil during live guidance.
+    var speed: Binding<Double>?
     var onRepeat: () -> Void
     var onVoice: () -> Void
     var onEnd: () -> Void
@@ -174,6 +176,7 @@ struct GuidancePanel: View {
                 SignalChip(session: session, simulated: simulated)
             }
             RouteProgressBar(fraction: session.route.distance > 0 ? display.progress / session.route.distance : 0)
+            if let speed { WalkSpeedControl(speed: speed) }
             HStack(spacing: 12) {
                 CircleControl(icon: "speaker.wave.2.fill", label: "Repeat instruction", action: onRepeat)
                 CircleControl(
@@ -227,6 +230,35 @@ struct GuidancePanel: View {
         let seconds = Int(last.timeIntervalSince(first))
         return "\(seconds / 60):" + String(format: "%02d", seconds % 60)
     }
+}
+
+/// Speeds up a simulated walk for demos and screen recordings.
+private struct WalkSpeedControl: View {
+    @Binding var speed: Double
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "tortoise.fill").foregroundStyle(AppColors.secondaryInk)
+            Slider(value: $speed, in: NavigationController.demoSpeeds, step: 0.5).tint(AppColors.accent)
+            Image(systemName: "hare.fill").foregroundStyle(AppColors.secondaryInk)
+            Text(label).font(.poppins(.subheadline, weight: .semibold)).monospacedDigit()
+                .frame(width: 40, alignment: .trailing)
+                .contentTransition(.numericText())
+                .animation(.snappy, value: speed)
+        }
+        .font(.system(size: 14))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Walking speed")
+        .accessibilityValue(label)
+        .accessibilityAdjustableAction { direction in
+            let range = NavigationController.demoSpeeds
+            switch direction {
+            case .increment: speed = min(range.upperBound, speed + 0.5)
+            case .decrement: speed = max(range.lowerBound, speed - 0.5)
+            @unknown default: break
+            }
+        }
+    }
+    private var label: String { speed.rounded() == speed ? "\(Int(speed))×" : String(format: "%.1f×", speed) }
 }
 
 private struct SignalChip: View {

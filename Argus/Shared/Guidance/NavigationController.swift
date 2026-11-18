@@ -16,12 +16,27 @@ final class NavigationController: ObservableObject {
     private var demoPath: [MapCoordinate] = []
 
     var isSimulated: Bool { session?.source == .simulation }
-    #if DEBUG
-        // Simulator checks can pass --fast-demo to walk the route four times faster.
-        private let demoStep = ProcessInfo.processInfo.arguments.contains("--fast-demo") ? 2.6 : 0.65
-    #else
-        private let demoStep = 0.65
-    #endif
+
+    /// Simulated walks move at an ordinary 1.3 m/s pace times this factor. It can change mid-walk
+    /// and is remembered between runs; live guidance ignores it.
+    @Published var demoSpeed: Double {
+        didSet { UserDefaults.standard.set(demoSpeed, forKey: Self.demoSpeedKey) }
+    }
+    static let demoSpeeds: ClosedRange<Double> = 1...6
+    private static let demoSpeedKey = "simulatedWalkSpeed"
+    private static let walkingPace = 1.3
+    /// The simulated walker reports four times a second so faster walks still glide.
+    private static let demoInterval = 0.25
+
+    init() {
+        let saved = UserDefaults.standard.double(forKey: Self.demoSpeedKey)
+        var speed = Self.demoSpeeds.contains(saved) ? saved : 1
+        #if DEBUG
+            // Simulator checks can pass --fast-demo to walk the route four times faster.
+            if ProcessInfo.processInfo.arguments.contains("--fast-demo") { speed = 4 }
+        #endif
+        demoSpeed = speed
+    }
 
     func start(graph: CampusGraph, route: PlannedRoute, preferences: RoutePreferences, source: PositionSource) {
         stop()
@@ -40,9 +55,10 @@ final class NavigationController: ObservableObject {
                 live.onUnavailable = { [weak self] text in self?.uncertain(text) }
                 live.start()
             }
+            let interval = source == .live ? 0.5 : Self.demoInterval
             loop = Task { [weak self] in
                 while !Task.isCancelled {
-                    do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+                    do { try await Task.sleep(for: .seconds(interval)) } catch { return }
                     guard let self, self.running else { return }
                     self.step()
                 }
@@ -50,15 +66,15 @@ final class NavigationController: ObservableObject {
         } catch { message = error.localizedDescription }
     }
 
-    /// Live mode checks for silent GPS; simulation walks the route at an ordinary 1.3 m/s pace.
+    /// Live mode checks for silent GPS; simulation walks the route at the chosen pace.
     private func step() {
         guard let session else { return }
         if session.source == .live {
             tick()
             return
         }
-        demoMeters += demoStep
-        demoTime = demoTime.addingTimeInterval(0.5)
+        demoMeters += Self.walkingPace * demoSpeed * Self.demoInterval
+        demoTime = demoTime.addingTimeInterval(Self.demoInterval)
         if let point = MapGeometry.coordinate(at: demoMeters, on: demoPath) {
             receive(NavigationInputs.simulated(time: demoTime, coordinate: point, accuracy: 3), now: demoTime)
         }

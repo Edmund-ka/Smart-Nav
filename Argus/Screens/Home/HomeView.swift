@@ -141,8 +141,12 @@ struct HomeView: View {
         // The sketch gives the map 70% and the card (including tabs) 30% of the screen.
         // Larger accessibility text gets more room; its controls remain scrollable.
         let fullHeight = geometry.size.height + geometry.safeAreaInsets.top + geometry.safeAreaInsets.bottom
-        let fraction = dynamicTypeSize.isAccessibilitySize ? 0.55 : guiding ? 0.25 : route == nil ? 0.36 : 0.44
-        return max(guiding ? 210 : 228, fullHeight * fraction - geometry.safeAreaInsets.bottom)
+        // A simulated walk adds the walking-speed row.
+        let simulated = guidance.isSimulated && guidance.session?.status != .arrived
+        let fraction =
+            dynamicTypeSize.isAccessibilitySize
+            ? 0.55 : guiding ? (simulated ? 0.30 : 0.25) : route == nil ? 0.36 : 0.44
+        return max(guiding ? (simulated ? 250 : 210) : 228, fullHeight * fraction - geometry.safeAreaInsets.bottom)
     }
 
     // The three header controls mirror the sketch: menu, origin selector, notifications.
@@ -212,6 +216,7 @@ struct HomeView: View {
                 GuidancePanel(
                     session: session, display: display, destination: destinationName,
                     simulated: guidance.isSimulated, listening: voice.listening || voice.preparing,
+                    speed: guidance.isSimulated ? $guidance.demoSpeed : nil,
                     onRepeat: { guidance.output.repeatMessage(currentInstruction(session)) },
                     onVoice: toggleListening,
                     onEnd: { endGuidance(announce: true) },

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "boyd-library-walked",
   "name": "Boyd Hall to TSU Library",
-  "version": "2026-11-17",
+  "version": "2026-11-18",
   "isDemonstration": false,
   "sources": [
     {
@@ -100,8 +100,8 @@
       "id": "trace-7",
       "name": "TSU Library",
       "coordinate": {
-        "latitude": 36.16598269804493,
-        "longitude": -86.82840429001145
+        "latitude": 36.1658098,
+        "longitude": -86.8283436
       },
       "isEntrance": true,
       "placeID": "library",
@@ -270,11 +270,11 @@
           "longitude": -86.8286849
         },
         {
-          "latitude": 36.16598269804493,
-          "longitude": -86.82840429001145
+          "latitude": 36.1658098,
+          "longitude": -86.8283436
         }
       ],
-      "lengthMeters": 31.268352198903724,
+      "lengthMeters": 30.680742906266833,
       "bidirectional": true,
       "stairs": "unknown",
       "crossing": "unknown",
@@ -283,7 +283,7 @@
       "slopePercent": null,
       "restricted": false,
       "verification": "candidate",
-      "source": "Existing approximate screenshot trace; entrances unverified"
+      "source": "Existing approximate screenshot trace; library entrance moved to the user-marked door on the building's north face (2026-11-18)"
     }
   ],
   "walkReview": {
@@ -300,6 +300,6 @@
     ],
     "observer": "Edmund Afunyah (user report)",
     "date": "2026-11-17",
-    "evidence": "Repeated walked route confirmed in chat; November 16 recording 9C6FFB3C and photos IMG_8816\u20138820. Two right turns, stairs required, library door actuator tested. Endpoint is median of nine post-arrival fixes, not surveyed. Remaining geometry approximate."
+    "evidence": "Repeated walked route confirmed in chat; November 16 recording 9C6FFB3C and photos IMG_8816\u20138820. Two right turns, stairs required, library door actuator tested. Endpoint placed at the entrance the user marked on the map on November 18; the median of post-arrival GPS fixes sat about 20 m north-west of the door. Not surveyed. Remaining geometry approximate."
   }
 }

@@ -1,364 +1,94 @@
 # Argus: Speaker Script
 
-**Deck:** Argus · Smart-Edge Accessible Campus Navigation
-**Target length:** about 18 minutes plus Q&A
-**Suggested split:** Edmund takes slides 1–8 (the story and the architecture). Sydney takes slides 9–17 (the subsystems). Edmund returns for 18–20. Swap the split to suit you.
+**Length:** about 17 minutes, plus questions
+**Speakers:** Edmund takes slides 1–8, Sydney takes 9–17, and Edmund returns for 18–20.
 
-Stage directions are in *[brackets]*. **[CLICK]** means press → to reveal the next build step.
-Speak slowly. Pause wherever you see a line break.
+A small ▸ inside a paragraph means "press → here" on slides that build up step by step. Otherwise, just talk.
 
 ---
 
-## 1 · Title (about 45 s)
+## 1 · Title (Edmund)
 
-Good morning, everyone.
+Good morning, everyone. I'd like you to picture something for a moment. You're walking across campus to a building you've never been to, and you can't see the path in front of you. You know roughly where the building is, but you don't know where the accessible entrance is, whether there are stairs along the way, or what to do if something is blocking the sidewalk. That's the situation we set out to help with. This is Argus, a hands-free navigation app that guides blind and low-vision pedestrians by voice. I'm Edmund Afunyah, this is Sydney Apenteng, and our advisor is Dr. Ali Sekmen. The animation behind me is the idea in a nutshell: a route across campus, and a voice that tells you "in 35 meters, turn right" before you get there. Today we want to show you how we designed it.
 
-Picture this: you're walking across campus to a building you've never been to, and you can't see the path in front of you.
+## 2 · Agenda
 
-You know roughly where the building is. But where's the accessible entrance? Is there a staircase on the way? What do you do when something is blocking the sidewalk?
+Here's how we'll get there. We'll start with the problem and why it matters, then move to what we're building and what it needs to do. Most of our time goes to the design, where we'll look at the system as a whole and then walk through each of its parts. We'll finish with what's working today and our plan for the rest of the year. So let's begin with the problem.
 
-That's the problem we've been working on. This is **Argus**: hands-free, spoken navigation for blind and low-vision pedestrians, running on an iPhone and using campus map data.
+## 3 · Problem statement
 
-I'm Edmund Afunyah, this is Sydney Apenteng, and our advisor is Dr. Ali Sekmen.
+Blind and low-vision people go to work, to shops, to appointments, and to classes just like everyone else. But a lot of what the rest of us take in at a glance isn't available to them. A blocked sidewalk, a street crossing, uneven pavement, or an unfamiliar entrance can turn a simple trip into a difficult one. Canes, guide dogs, and navigation apps already help a great deal, but they solve different problems. A map app can tell you to turn right; it can't tell you there are stairs ahead or that the door you need is around the side of the building. That's the gap we're focused on: bringing route directions and information about your surroundings together, and delivering them through sound and vibration. The need is broad, but we're starting with a place we can map carefully and test safely, which is our own TSU campus. And to be clear, Argus is meant to work alongside a cane or guide dog, not replace them.
 
-*[Gesture to the animated route]* What you see here is the core idea: a route drawn on the campus map, and a voice saying "In 35 meters, turn right" before you reach the turn.
+## 4 · Solution: why campus navigation matters
 
-Today we'll focus on **how the system is designed**: the overall architecture first, then each subsystem.
+So why start with campus? Because getting to class, to work, or to the library on your own is part of everyday independence, and campuses are surprisingly hard to walk. There are sidewalks, crossings, ramps, stairs, and buildings with several entrances where only one may be accessible. A route that simply points you toward a building leaves all of those decisions to you. On top of that, conditions change: construction appears, crowds gather, things block the path, even when the map itself stays the same. What people need is more than directions; they need a route they can actually use and a sense of what's coming up. That brings us to our goal.
 
----
+## 5 · Goal and objectives
 
-## 2 · Agenda (about 20 s)
+Our goal is to build a navigation system that combines campus map data, the sensors already in an iPhone, and, eventually, smart glasses, to guide blind and low-vision pedestrians around the TSU campus. To get there, we have four objectives. First, map the campus: find the sidewalks and accessible entrances and record them. Second, build the navigation app itself, which picks a destination, tracks where you are, plans a route, adjusts when you go off course, and speaks every instruction with a matching vibration. Third, connect smart glasses and teach the system to recognize campus landmarks with a camera. And fourth, test all of it on campus so we can measure how well it really works. These are our goals for the year, not finished results, and we'll be clear later about where we stand. First, though, we turned these objectives into specific requirements.
 
-Here's our route for today.
+## 6 · Functional requirements
 
-We'll start with the problem, then the solution and what we set out to build, then the requirements.
+We broke the project into thirteen requirements, and the key point on this slide is that every one of them has an owner. Each color stands for one part of the system: blue for campus mapping, purple for route planning, teal for figuring out where you are, pink for speech and vibration, green for the glasses, orange for landmark recognition, and gold for testing. The Apple Watch is optional, and the last requirement covers the whole project: someone outside our team should be able to build and run Argus from our instructions. Keep these colors in mind, because you'll see them again on every slide that follows, starting with how all these pieces fit together.
 
-*[Point to section 5]* Most of our time goes here, to the design: the architecture first, then the eight subsystems one by one.
+## 7 · Architecture: how the system fits together
 
-We'll finish with what runs today and what comes next.
+This slide is the heart of the design, so I'll build it up one piece at a time. The system lives in two places. On the left is the team laptop, where we prepare everything ahead of time, and on the right is the iPhone, where navigation actually happens. ▸ We start by preparing the campus. Campus Mapping takes existing maps and checks them by walking the routes in person, producing a map of walkable paths that gets packaged inside the app. Next semester, Model Training will add a small landmark-recognition model to that package as well. ▸ Once the app is running, the phone's sensors tell Positioning where you are, and Route Planning uses the campus map to find a path you can actually take. ▸ Guidance then brings it all together: it knows your destination, your route, and where you are right now, so it can speak each instruction just before you need it and add a vibration for each turn. ▸ Next semester we add the glasses. They'll pass along camera images and voice commands, Recognition will identify landmarks, and if the glasses ever disconnect, the phone simply takes over. The Apple Watch is an optional extra. ▸ Finally, Testing and Replay lets us record real walks and play them back through the app as if they were happening live. ▸ So here's the full picture. Almost everything runs on the phone, and each arrow is a clear connection between two parts, which means every piece can be built and tested on its own. That design was intentional, and the next slide explains why.
 
----
+## 8 · Architecture decisions
 
-## 3 · Problem statement (about 1 min 15 s)
-
-Let's start with the people this is for.
-
-Blind and low-vision people get to work, to shops, to appointments and to public services every day, like anyone else. But a lot of the information the rest of us pick up at a glance just isn't available to them.
-
-*[Card 1]* First, **everyday mobility barriers.** A blocked sidewalk. A street crossing. Uneven pavement. An entrance you've never used before. Any one of these can make a route hard to follow.
-
-*[Card 2]* Second, **the technology gap.** Canes, guide dogs and navigation apps all help, and help a lot. But knowing which way the route goes is not the same as knowing what's in front of you right now. A map app can say "turn right on Main Street." It can't say there are stairs ahead or that the door you need is around the side. What's missing is guidance that combines the route with timely information about your surroundings, delivered through audio or vibration.
-
-*[Card 3]* Third, **broad need, campus first.** We want this to help in everyday travel generally. But we're starting with one place we can map carefully and test safely: the TSU campus. Going wider later will take more mapping and more testing.
-
-One more thing: Argus doesn't replace a cane or a guide dog. It works alongside them.
+Four decisions shaped this layout. First, the iPhone does the thinking. Positioning, routing, and guidance all happen on the phone, so if the glasses or watch fail, navigation keeps going. Second, we prepare the heavy data ahead of time, so the app doesn't depend on an internet connection while you're walking. Third, and this is the one I'd most like you to remember, we fail safely, not silently. If the app isn't sure where you are, or can't find an accessible route, it tells you instead of guessing. For someone who can't see where they are, a confident wrong direction is worse than no direction at all. And fourth, everything is replayable, so we can test the same walk over and over without going back outside each time. With that big picture in place, Sydney will take us inside each part.
 
 ---
 
-## 4 · Solution: why campus navigation matters (about 1 min)
+## 9 · Subsystem index (Sydney)
 
-So why focus on campus navigation?
+Thanks, Edmund. We have eight parts to the system, and each one gets its own slide. They all read the same way: what comes in on the left, the steps in the middle in the order things happen, and what goes out on the right. The last step on each slide sums up the main idea. Three of these parts, Model Training, Recognition, and the Glasses, are planned for next semester, and the other five are already built. Let's start where all the data comes from: the campus map.
 
-*[Card 1]* Because **independent travel** matters. Getting to class, to work, to the library or to student services is part of everyday life. If you can't get there on your own, that costs you independence.
+## 10 · Campus Mapping
 
-*[Card 2]* And campuses are **complicated to walk.** Sidewalks, crossings, ramps, stairs, buildings with three or four entrances where only one is accessible. A route that just says "go to this building" leaves out all of those decisions.
+Campus Mapping turns the physical campus into something the app can understand. ▸ We begin with existing map data from OpenStreetMap and campus sources, but we treat it as a rough draft, not the truth. ▸ That draft has over three thousand points and paths. For actual guidance, though, the app uses a much smaller route, from Boyd Hall to the library, that we've walked and checked in person. ▸ On that walk we took photos and confirmed details like the stairs, the turns, and whether the library's accessible door button actually works. ▸ We also run checks that show where the draft map has gaps, so we can survey those areas before connecting anything. ▸ The big idea is that the campus becomes a map of connected points and paths, but we keep the rough draft separate from what's been verified. We never send anyone down a path no one has walked. Once we have that map, the next step is teaching the app to recognize landmarks along it.
 
-*[Card 3]* And **conditions change.** Construction goes up, crowds gather, something blocks the path. The route on the map stays the same, but the walk itself doesn't.
+## 11 · Landmark Model Training (planned)
 
-So what we need is more than directions. We need usable routes plus information about what's ahead. That leads to our goal.
+This part is planned for next semester. ▸ We'll take photos of landmarks like building signs, entrances, and crosswalks and label them. ▸ Then we'll train a small, fast recognition model on those photos. ▸ We'll test how accurate it is and how quickly it runs. ▸ And finally we'll convert it so it runs directly on the iPhone. ▸ The key idea is "train once, run on the phone." All the learning happens ahead of time, so the app doesn't need the internet while you walk. Now let's move from preparation to the live app, starting with the most basic question it has to answer: where are you?
 
----
+## 12 · Positioning
 
-## 5 · Goal and objectives (about 1 min 15 s)
+Positioning works out where you are and how far along the route you've gone. ▸ It takes location updates from the phone's GPS, or from a simulation or recorded walk when we're testing, and handles them all the same way. ▸ It throws out readings that are too inaccurate or too old. ▸ Then it lines up your position with the route instead of just jumping to whichever path is closest, because GPS can drift near buildings. ▸ And if it isn't confident, it doesn't count that reading as progress and won't announce that you've arrived. ▸ So the main idea is confidence. This is the "fail safely" principle Edmund mentioned, put into practice. Once we know where you are, the next question is where to go.
 
-*[Read the goal slowly]* Our goal is to build an accessible navigation system that combines **campus route data**, **phone sensors** and **wearable context** to guide blind and low-vision pedestrians between locations on the TSU campus.
+## 13 · Route Planning
 
-We split that into four groups of objectives.
+Route Planning finds a path you can actually walk. ▸ It loads the campus map that ships with the app. ▸ It checks that the map is complete and well formed before planning anything, and it never guesses a connection between paths that aren't linked. ▸ Then it searches for the best route, where "best" means short and accessible, so stairs can be avoided when there's a verified alternative. On our Boyd route there are stairs and no checked alternative yet, so the app warns you about them. ▸ From that route it works out where the turns are and when to announce them. ▸ And if you go off course, it's careful about rerouting and only does so from a point it's sure about. ▸ The key idea is that the shortest route isn't always the right one. Accessibility counts just as much as distance. Once we have the route, it has to be communicated to the person walking it.
 
-*[Card 01]* **Campus mapping:** identify the sidewalks and accessible entrances, and build a map-based tool for marking them.
+## 14 · Accessible Interface and Guidance
 
-*[Card 02]* **The navigation app:** choose a destination, track position with GPS, compass and motion sensors, plan the route, recalculate when you go off course, and speak every instruction, with distinct vibrations for turns, warnings and arrival.
+This is everything the user hears, feels, and says. ▸ From the Home screen, you choose a destination and start or stop guidance. ▸ As you approach a turn, the app starts preparing you about 35 meters ahead, which gives you time to react. ▸ It speaks each turn and warning out loud, including a heads-up about the stairs at Boyd. ▸ It also vibrates: one pulse for a left turn and two for a right, so you can tell the direction without listening. We still need to test how well that works outside. ▸ Apple Watch support is planned as an optional extra. ▸ The main idea is to speak before the turn. An instruction that comes too late doesn't help anyone, so timing matters as much as the words. Next semester we want to go further and help people recognize where they are, which is what Recognition is for.
 
-*[Card 03]* **Devices and vision:** connect to smart glasses over Bluetooth, and use camera models to recognize campus landmarks.
+## 15 · Landmark Recognition (planned)
 
-*[Card 04]* **Campus testing:** measure position accuracy, route completion, wrong turns, recognition accuracy and response time.
+This is planned for next semester. ▸ The app will take images from the glasses camera, or the phone camera as a backup. ▸ It will run our landmark model right on the phone. ▸ But it only trusts a match if the model is confident and that landmark really is nearby on the map. ▸ When both agree, it announces the landmark once, without repeating itself. ▸ The idea is "trust, then verify." The camera and the map have to agree before Argus says anything. Those camera images come from the glasses, so let's look at how we connect to them.
 
-To be clear, these are objectives, not results yet. We'll show exactly where we are near the end.
+## 16 · Glasses Connection (planned)
 
----
+The glasses add helpful context, but they're never required. ▸ The app connects to Meta's smart glasses and keeps an eye on the connection. ▸ It passes camera images to Recognition. ▸ It passes voice commands to Guidance. ▸ It plays instructions through the glasses' open-ear speakers, so you can still hear what's around you. ▸ And if the glasses disconnect, the phone's own camera, microphone, and speaker take over, and navigation keeps going. ▸ In short: the glasses are optional, but navigation never is. That leaves one last question: how do we know all of this actually works?
 
-## 6 · Functional requirements (about 1 min)
+## 17 · Testing and Replay
 
-From those objectives we wrote **thirteen requirement groups**, R1 through R13.
-
-The main thing to see on this slide is that **every requirement has an owner.** Each color is the subsystem responsible for that requirement.
-
-*[Point across the grid]* Blue, R1, is Campus Mapping. Indigo, R2 and R5, is Route Planning: loading the graph, then routing and recalculating. Teal, R4, is Positioning. Pink, R3 and R6, is the accessible interface: speech and vibration. Green is the glasses. Orange is landmark recognition. Gold, R10 through R12, is testing: recording, supervised trials and an accessibility review.
-
-R9, the Apple Watch, is optional. And R13, reproducible delivery, belongs to the whole project: someone outside the team should be able to build and run Argus.
-
-Remember these colors. They carry through every slide that follows.
+That's where testing comes in. ▸ During a test walk, the app records location and motion readings, and the walker marks key moments, like "turning right now." ▸ Later we can replay that walk through the exact same navigation logic as if it were happening live. ▸ Then we compare what the app did with what actually happened. On our latest check, it caught both right turns, but it missed the arrival on the original recording, and we'd rather be upfront about that. ▸ The next step is a supervised outdoor walk with a sighted companion on the updated route. ▸ After that we'll review the whole experience for accessibility and write down its limits. ▸ The idea is simple: walk once, test as many times as we need. With that, I'll hand it back to Edmund to show you what's running today.
 
 ---
 
-## 7 · Architecture: how the system fits together (about 2 min 30 s)
+## 18 · What runs today (Edmund)
 
-This is the most important slide in the deck, so I'll build it up one piece at a time.
+Thanks, Sydney. These are screenshots from the app as it runs today. The Home screen provides live guidance on our verified route from Boyd Hall to the library, including the stairs warning. The Simulate screen lets us act out turns and wrong turns in a repeatable way, with spoken cues, so we can test without leaving the room. And the Record screen captures real walks that we can save and replay later. I want to be honest about one thing: the latest version still needs a supervised outdoor test. We haven't yet confirmed that someone can complete the route live, from start to finish, outside. That's exactly where our plan picks up.
 
-**Step 0: Two places, one system.**
-There are two places where work happens. *[Left box]* The team laptop is where we prepare data, once, before deployment. *[Big box]* The iPhone is where navigation runs. Connected devices sit around the phone.
+## 19 · Future work: from prototype to a tested journey
 
-**[CLICK] Step 1: Prepare the campus.**
-On the laptop, **Campus Mapping** takes OpenStreetMap and TSU campus maps, checks them by walking the routes, and produces a route graph in GeoJSON plus landmark photos. **Model Training** will turn those photos into a Core ML model. Everything ships inside the app bundle on the phone. Model training is planned for next semester.
+Here's how we go from a working prototype to a fully tested journey, and each stage has a clear checkpoint before we move on. Right now, through December, we're mapping three to five campus routes, each checked by a second walker. In January and February we'll fine-tune live guidance and make sure going off course, recovering, and arriving all work outdoors. In March we'll bring in the glasses and landmark recognition, with the phone always ready as a backup. April is for supervised trials and accessibility testing, where we'll measure how accurate and helpful the guidance really is. And by May we'll deliver the finished product: the app, the campus data, the test results, and the guides. Our final checkpoint is that someone outside our team can set up and run Argus using only our documentation. The dates are our proposed schedule, and the glasses features depend on what Meta's tools support.
 
-**[CLICK] Step 2: Know where the user is.**
-The iPhone's sensors feed **Positioning**, which works out where you are on the mapped walkways. **Route Planning** searches the bundled graph for an accessible path.
+## 20 · Thank you / Questions
 
-**[CLICK] Step 3: Guide by voice and touch.**
-**Interface and Guidance** takes three things: the destination you chose, the route and its turns, and your current position. From those it decides when to speak, so each instruction comes *before* the decision point, with a vibration for each event.
+To bring it all together, Argus comes down to three ideas. Campus data with evidence, because we only guide people along paths we've actually walked. Guidance you can hear and feel, delivered before you need it. And evidence you can replay, so every result can be checked again. We'd like to thank Dr. Ali Sekmen, our advisor and professor, and Dr. Rogers, our Department Head, for their support throughout this project. Thank you for listening. We're happy to take your questions.
 
-**[CLICK] Step 4: Add wearable context.**
-This is the Semester 2 layer. **Glasses Connection** carries camera frames and voice commands from the Meta smart glasses. **Recognition** runs the landmark model on those frames. If the glasses disconnect, the phone takes over. The Apple Watch, bottom left, is optional.
-
-**[CLICK] Step 5: Make it testable.**
-**Testing and Replay** records real sensor readings on real walks, then feeds them back into Positioning *as if they were live.* The logs and trial results are stored.
-
-**[CLICK] Step 6: The whole system.**
-So here's the full picture. Most of the processing stays on the iPhone. And every arrow you see is a defined interface, which means each subsystem can be built and tested on its own.
-
-*[Optional]* If anything raises a question during Q&A, I can click a block and jump straight to its detail slide.
-
----
-
-## 8 · Architecture decisions (about 1 min 15 s)
-
-Why is it organized this way? Four decisions.
-
-*[01]* **The iPhone does the thinking.** Positioning, routing and guidance all run on the phone. The glasses and the watch are extra ways to interact with it. If they fail, navigation keeps working.
-
-*[02]* **Prepare offline, run on the device.** The heavy work of preparing campus data happens before deployment, so the phone doesn't depend on a server while you're walking. Model training and glasses integration are planned for Semester 2.
-
-*[03]* **Fail safely, not silently.** *[Slow down here]* This is the one I'd most like you to remember. If the location isn't reliable, or there's no accessible route, Argus tells you. It doesn't hand you directions that might be wrong. For someone who can't see where they are, a confident wrong instruction is worse than no instruction.
-
-*[04]* **Replayable by design.** Live mode, simulation and replay all run through the same navigation engine, called NavigationSession. So we can test navigation logic again and again without walking the route every time.
-
-That's the architecture. Sydney's going to take us one level deeper.
-
-*[Hand off to Sydney]*
-
----
-
-## 9 · Subsystem index (about 30 s)
-
-*[Sydney]*
-
-Thanks, Edmund.
-
-Detailed design means going one level below the architecture. We have eight subsystems, and every one of them gets its own slide.
-
-*[Point to the flow strip at the bottom]* Each slide reads the same way: **inputs** on the left, **numbered components** in the order data moves through them, then **outputs** on the right. The last build on each slide shows the key idea.
-
-Three of them, Model Training, Recognition and Glasses Connection, are marked **planned**. That's Semester 2 work. The other five are implemented today, and I'll be clear about what's built and what's still being validated.
-
----
-
-## 10 · Campus Mapping, R1 (about 1 min)
-
-Campus Mapping turns the campus into data the app can navigate.
-
-**[CLICK] 1 · Map data collection.** We import candidate paths from OpenStreetMap and campus sources, without treating them as field-verified.
-
-**[CLICK] 2 · Graph and route review.** The candidate graph has **3,158 nodes and 3,323 edges.** But the Home screen doesn't use that raw data. It uses a separate, **walk-reviewed route** of eight nodes, from Boyd Hall to the library.
-
-**[CLICK] 3 · Field photographs.** We keep the walker's photos and confirmations: the stairs, the right turns, and the fact that the library door button actually works.
-
-**[CLICK] 4 · Validation and survey.** Our validator reports **36 disconnected components and 11 isolated nodes.** We survey those gaps on foot before connecting any paths.
-
-**[CLICK] Key idea: a campus becomes a graph.** Nodes are decision points, edges are walkable paths. The important rule here: candidate data and verified data are kept apart. We don't route anyone along a path nobody has walked.
-
----
-
-## 11 · Landmark Model Training, R8 · PLANNED (about 45 s)
-
-This one is planned for Semester 2.
-
-**[CLICK] 1 · Labeling and split.** Draw bounding boxes on the landmark photos and split them into training, validation and test sets.
-
-**[CLICK] 2 · Fine-tuning.** Fine-tune a small YOLO detector on a handful of campus landmark classes, like building signs, entrances and crosswalks.
-
-**[CLICK] 3 · Testing.** Measure accuracy on held-out images, and how fast the model runs.
-
-**[CLICK] 4 · Core ML conversion.** Convert it to Apple's Core ML format and ship it inside the app.
-
-**[CLICK] Key idea: train once, run on the phone.** Nothing is trained at run time, and no network is needed while you walk.
-
----
-
-## 12 · Positioning, R4 (about 1 min 15 s)
-
-Positioning answers the question "where am I, really?"
-
-**[CLICK] 1 · Input adapters.** Live GPS, simulation and replay all provide positions to the same NavigationSession. The engine doesn't know or care which one it's getting.
-
-**[CLICK] 2 · Fix filtering.** We reject readings that are too inaccurate, too old, or obvious outliers, and we flag stale live updates.
-
-**[CLICK] 3 · Route projection.** GPS drifts near buildings. Instead of blindly snapping to the closest path, we project onto the route geometry and assess how confident we are in that match.
-
-**[CLICK] 4 · Uncertainty monitor.** If a reading is uncertain, it doesn't count as progress along the route, and it can't trigger arrival.
-
-**[CLICK] Key idea: route projection and confidence.** Being honest here: we haven't built custom GPS and motion fusion. What we have is careful filtering plus a confidence check. That's the "fail safely" decision from earlier, put into practice.
-
----
-
-## 13 · Route Planning, R2 and R5 (about 1 min 15 s)
-
-Route Planning takes the graph and finds a path you can actually walk.
-
-**[CLICK] 1 · Graph loading.** Load the nodes, edges, geometry and verification metadata from JSON and GeoJSON.
-
-**[CLICK] 2 · Graph validation.** Check references, geometry and connectivity *before* any route is planned. Disconnected pieces stay separate. We never guess a connection.
-
-**[CLICK] 3 · Path search.** Dijkstra's algorithm over edge costs. The cost combines distance with accessibility, so a route can avoid stairs when an alternative exists. On the Boyd route, there are stairs and no step-free alternative has been verified yet, so the app warns about them.
-
-**[CLICK] 4 · Route steps.** From the path we work out the distance, where the turns are, and when each instruction should be spoken.
-
-**[CLICK] 5 · Deviation and rerouting.** We're deliberately conservative here. We only reroute from a verified, unambiguous junction. A field-verified alternate route is still needed.
-
-**[CLICK] Key idea: cost decides the route.** Shortest isn't always best. Accessibility is built into the cost.
-
----
-
-## 14 · Accessible Interface and Guidance, R3, R6, R9 (about 1 min 15 s)
-
-This is everything the user hears, feels and says.
-
-**[CLICK] 1 · Home controls.** Choose the destination, then start and stop. Home starts the reviewed route using live Core Location.
-
-**[CLICK] 2 · Guidance timing.** Turn preparation starts **35 meters** ahead, which is the "In 35 m, turn right" you saw on the title slide. Route confidence decides whether guidance goes ahead.
-
-**[CLICK] 3 · Spoken instructions.** The phone speaks turns and warnings, including the warning about the stairs at Boyd.
-
-**[CLICK] 4 · Turn vibrations.** Left is **one** medium pulse. Right is **two**, 220 milliseconds apart. So you can tell the direction without listening. We still need to test how usable that is outdoors.
-
-**[CLICK] 5 · Watch relay.** Planned and optional. Never required.
-
-**[CLICK] Key idea: speak before the turn.** An instruction that arrives late is useless. Timing matters as much as wording.
-
----
-
-## 15 · Landmark Recognition, R8 · PLANNED (about 45 s)
-
-Also planned for Semester 2.
-
-**[CLICK] 1 · Frame sampling.** Take frames at a steady rate from the glasses camera, or from the phone camera as a fallback.
-
-**[CLICK] 2 · On-device model.** Run the Core ML model on the iPhone. No network.
-
-**[CLICK] 3 · Confidence check.** A detection is accepted only if its score is high enough **and** that landmark is actually near you on the map.
-
-**[CLICK] 4 · Landmark event.** Send confirmed landmarks to Guidance to announce, once, without repeating the alert.
-
-**[CLICK] Key idea: trust, then verify.** The camera and the map have to agree before Argus says anything.
-
----
-
-## 16 · Glasses Connection, R7 · PLANNED (about 45 s)
-
-The glasses add context. They are never a requirement.
-
-**[CLICK] 1 · Connection manager.** Connect through Meta's supported developer tools and monitor the connection.
-
-**[CLICK] 2 · Camera frames** go to Recognition, where the toolkit allows it.
-
-**[CLICK] 3 · Microphone input.** Voice commands go to Guidance.
-
-**[CLICK] 4 · Speaker output.** Instructions play through the glasses' open-ear speakers, so you can still hear the world around you.
-
-**[CLICK] 5 · Phone fallback.** If the glasses drop, the iPhone's camera, mic and speaker take over, and navigation continues.
-
-**[CLICK] Key idea: glasses optional, navigation never.**
-
----
-
-## 17 · Testing and Replay, R10, R11, R12 (about 1 min 15 s)
-
-The last subsystem is how we know any of this works.
-
-**[CLICK] 1 · Session recording.** During a test walk we store timestamped GPS, compass and motion readings, plus manual event marks like "I'm turning right now." No camera video is recorded.
-
-**[CLICK] 2 · Shared-engine replay.** The replay goes through the same navigation logic as live mode. The one difference is that live mode also checks how old each callback is and handles stale updates.
-
-**[CLICK] 3 · Event comparison.** We compare what the app did with what the walker marked. In our latest direction-checked evaluation, the app matched **both right turns.** Arrival was missing on the original recording, and we're reporting that rather than hiding it.
-
-**[CLICK] 4 · Walking trials.** Still required: test the revised Home route outdoors with a sighted companion, and keep the new recording.
-
-**[CLICK] 5 · Accessibility review.** Validate speech, haptics and VoiceOver, and document the limitations.
-
-**[CLICK] Key idea: a real walk, replayed.** Walk once, test a hundred times.
-
-*[Hand back to Edmund]*
-
----
-
-## 18 · What runs today (about 1 min 15 s)
-
-*[Edmund]*
-
-So what actually runs today? These are screenshots from the iPhone simulator.
-
-*[Phone 1]* **Home** is implemented. It runs live positioning and guidance on the walk-reviewed Boyd-to-library route. It warns about the Boyd stairs and uses the updated library endpoint.
-
-*[Phone 2]* **Simulate** drives turn cues and route deviations from scripted, repeatable movement. There are three scenarios, all with spoken cues.
-
-*[Phone 3]* **Record** is implemented. It captures GPS, accuracy, sensor readings and manual marks, and you can save, export and replay a walk.
-
-*[Point to the footer]* To be completely clear: the latest build still needs a supervised outdoor test. Completing the route live outdoors has **not** been validated yet. That's the next step.
-
----
-
-## 19 · Future work: from prototype to a tested journey (about 1 min 15 s)
-
-Here's how we get from prototype to a tested journey. Every phase has a gate, a concrete check we have to pass before moving on.
-
-*[Nov–Dec, "We are here"]* **Now through December:** map three to five routes, each 200 to 600 meters, covering crossings, ramps, stairs and accessible entrances. **Gate:** a second walker checks the GeoJSON dataset.
-
-*[Jan–Feb]* **Validate live guidance:** calibrate the route geometry and cue timing, then test deviation, recovery and arrival. **Gate:** all four work live.
-
-*[March]* **Glasses and recognition:** camera, mic and audio from the glasses, with landmark recognition on the phone. **Gate:** a Core ML model plus automatic iPhone fallback.
-
-*[April]* **Trials and accessibility:** replay tests first, then supervised walks, plus testing VoiceOver, voice control and vibration. **Gate:** we report position error, completion, recovery and cue timing.
-
-*[May]* **Final product:** the app, campus data, model, replay logs, trial results and guides. **Gate:** someone *outside* our team builds and runs Argus using only our documentation.
-
-These dates are proposed, the watch is optional, and the glasses features depend on what Meta's SDK supports.
-
----
-
-## 20 · Thank you / Questions (about 30 s)
-
-*[Point to the three pillars as you say them]*
-
-So, Argus in three lines:
-
-**Campus data with evidence.** We don't route anyone along a path nobody has walked.
-**Guidance you can hear.** Spoken and felt, before the turn.
-**Evidence you can replay.** Every claim backed by a recording we can run again.
-
-We'd like to thank **Dr. Ali Sekmen**, our advisor and professor, and **Dr. Rogers**, our Department Head, for their support.
-
-Thank you. We're happy to take your questions.
-
-*[During Q&A: press **G** for the slide grid and jump back to the architecture slide (slide 7). It's the best place to answer most design questions.]*
-
----
-
-## Q&A prep: likely questions
-
-| Question | Short answer |
-|---|---|
-| Why not just use Google or Apple Maps? | They route to a building, not to its accessible entrance, and they don't warn about campus stairs or give confidence-aware guidance. Ours runs on verified, walked campus data. |
-| What happens when GPS is bad near buildings? | The uncertainty monitor stops counting progress and the app tells the user, rather than guessing (slide 12). |
-| Does it work without the glasses? | Yes. The phone does all the processing. The glasses are optional context (slides 8 and 16). |
-| How do you test without blind participants walking every route? | Record real walks, replay them through the same engine, and compare against manual marks. Supervised trials with a sighted companion come later (slide 17). |
-| How accurate is it? | No field accuracy claims yet. Replay matched both right turns. Arrival detection and outdoor live completion are next to validate. |
-| Privacy? | No faces in the training photos, no camera video recorded, and processing stays on the device. |
+*(During questions, press G and jump to the architecture slide. It's the best place to answer most design questions.)*

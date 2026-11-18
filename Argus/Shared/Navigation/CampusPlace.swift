@@ -17,7 +17,7 @@ struct CampusPlace: Identifiable, Hashable {
     static let places = [
         CampusPlace(
             id: "library", name: "TSU Library", detail: "Campus destination · entrance unverified",
-            latitude: 36.1658583, longitude: -86.8283694, icon: "books.vertical.fill"),
+            latitude: 36.1658098, longitude: -86.8283436, icon: "books.vertical.fill"),
         CampusPlace(
             id: "boyd", name: "Boyd Hall", detail: "Campus destination · entrance unverified", latitude: 36.1654389,
             longitude: -86.8275056, icon: "building.2.fill"),
