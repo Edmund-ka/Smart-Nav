@@ -829,6 +829,7 @@ function goTo(i, st = 0) {
     if (prev) {
       prev.classList.remove("active"); prev.classList.add("leaving");
       prev._leave && prev._leave();
+      prev.querySelectorAll("video").forEach(v => v.pause());
       setTimeout(() => prev.classList.remove("leaving"), 800);
     }
     slides.forEach((s, k) => s.classList.toggle("past", k < i));
@@ -877,7 +878,7 @@ addEventListener("keydown", (e) => {
   else if (k === "f" || k === "F") { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); }
 });
 stage.addEventListener("click", (e) => {
-  if (e.target.closest("a, button, [data-goto], .sd-card")) return;
+  if (e.target.closest("a, button, [data-goto], .sd-card, video")) return;
   const r = stage.getBoundingClientRect(); (e.clientX - r.left) < r.width * .25 ? prev() : next();
 });
 let tx = null;

@@ -174,15 +174,15 @@
 
   <!-- 17 · PRELIMINARY WORK -->
   <section class="slide" data-accent="#ca8a04" data-accent2="#0284c7" data-section="Status"
-    data-notes="What runs today, captured from the iPhone simulator. Home: voice destination and walking-route preview. Simulate: turn cues and deviations from scripted movement. Record: captures GPS and sensors for replay. Home now starts native live guidance on the reviewed Boyd-to-library route. Latest build still needs a supervised outdoor test.">
-    <div class="kicker rv" style="--i:0">06 · Implementation status · November 17, 2026</div>
+    data-notes="What runs today. Home: press play on the video. It is an iPhone screen recording of a simulated Boyd Hall to library walk, sped up to six times walking pace, with the spoken stairs warning, both right turns and arrival at the marked library entrance. You say a destination, and the route and turn-by-turn guidance appear right on Home. Simulate: scripted obstacle cues on the same route. Record: captures GPS and sensors for replay. The latest build still needs a supervised outdoor test.">>
+    <div class="kicker rv" style="--i:0">06 · Implementation status · November 18, 2026</div>
     <h1 class="title rv" style="--i:1">What runs <span class="grad">today</span></h1>
     <div class="phones">
-      <div class="ph rv" style="--i:2;--c:var(--guide)"><div class="frame"><img src="../assets/app-guidance.png" alt="Argus Home screen"></div><div><div class="badge">IMPLEMENTED</div><h3>Home</h3><p>Live positioning and guidance on the walk-reviewed Boyd–library route.</p><ul><li>Warns about Boyd stairs</li><li>Updated library endpoint</li></ul></div></div>
-      <div class="ph rv" style="--i:3;--c:var(--route)"><div class="frame"><img src="../assets/app-simulate.png" alt="Argus Simulate screen"></div><div><div class="badge">SCRIPTED INPUTS</div><h3>Simulate</h3><p>Turn cues and route deviation driven by repeatable movement.</p><ul><li>3 scenarios</li><li>Spoken cues</li></ul></div></div>
+      <div class="ph rv" style="--i:2;--c:var(--guide)"><div class="frame"><video src="../assets/app-demo.mp4" poster="../assets/app-home.png" controls playsinline preload="auto" aria-label="Argus guidance from Boyd Hall to the TSU Library, iPhone screen recording"></video></div><div><div class="badge">IMPLEMENTED</div><h3>Home</h3><p>Say a destination; the route and turn-by-turn guidance run right on Home.</p><ul><li>Spoken stairs and turn cues</li><li>Arrives at the marked library entrance</li><li>▶ Play the recorded walk</li></ul></div></div>
+      <div class="ph rv" style="--i:3;--c:var(--route)"><div class="frame"><img src="../assets/app-simulate.png" alt="Argus Simulate screen"></div><div><div class="badge">SCRIPTED INPUTS</div><h3>Simulate</h3><p>Scripted obstacle cues and route deviation on the same route.</p><ul><li>3 scenarios</li><li>Spoken cues</li></ul></div></div>
       <div class="ph rv" style="--i:4;--c:var(--test)"><div class="frame"><img src="../assets/app-record.png" alt="Argus Record screen"></div><div><div class="badge">IMPLEMENTED</div><h3>Record</h3><p>Captures GPS, accuracy, sensors and manual marks.</p><ul><li>Save &amp; export</li><li>Replay a walk</li></ul></div></div>
     </div>
-    <div class="foot rv fade" style="--i:6">Simulator screenshots · Home updated; Record and Simulate illustrate existing tools · outdoor live completion remains unvalidated</div>
+    <div class="foot rv fade" style="--i:6">Home: iPhone screen recording of a simulated walk at 6× speed · Simulate and Record: simulator screenshots of the current design · outdoor live completion remains unvalidated</div>
   </section>
 
 

@@ -46,7 +46,12 @@ def main() -> None:
     html = re.sub(r'src="\.\./assets/(app-[a-z]+\.png)"',
                   lambda m: f'src="{screenshot_uri(PRES / "assets" / m.group(1))}"', html)
 
-    leftovers = re.findall(r'(?:src|href)="(?!data:|#)[^"]+"', html)
+    html = re.sub(r'poster="\.\./assets/(app-[a-z]+\.png)"',
+                  lambda m: f'poster="{screenshot_uri(PRES / "assets" / m.group(1))}"', html)
+    html = re.sub(r'src="\.\./assets/(app-[a-z]+\.mp4)"',
+                  lambda m: f'src="{data_uri(PRES / "assets" / m.group(1), "video/mp4")}"', html)
+
+    leftovers = re.findall(r'(?:src|href|poster)="(?!data:|#)[^"]+"', html)
     if leftovers:
         raise SystemExit(f"Unbundled references remain: {leftovers}")
     OUT.write_text(html)
