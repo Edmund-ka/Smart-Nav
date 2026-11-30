@@ -1,3 +1,17 @@
+// SensorService.swift
+//
+// This file reads the iPhone's hardware sensors for the Sensors diagnostics screen. It uses three Apple
+// frameworks. Core Motion's `CMMotionManager` provides the accelerometer, gyroscope, magnetometer, and
+// "device motion", which is Apple's sensor fusion that combines the other sensors into a stable
+// estimate of the phone's orientation (pitch, roll, and yaw). Core Motion's `CMAltimeter` provides
+// barometric air pressure and the change in altitude since it started. Core Location provides GPS
+// position and speed, and UIKit provides the proximity sensor near the earpiece. Each sensor has a
+// start and stop function. Starting checks that the sensor exists on this device and is not already
+// running, then sets an update rate of five times per second and delivers readings on the main thread
+// so they can be shown on screen. Each reading is copied into a `@Published` property, which updates
+// the dashboard automatically. Nothing starts until the user presses a Start button, and everything can
+// be stopped together to save battery.
+
 import Combine
 import CoreLocation
 import CoreMotion
@@ -7,17 +21,18 @@ import UIKit
 /// On-demand hardware diagnostics. WalkRecorder separately owns sensors used for saved walks.
 final class SensorService: NSObject, ObservableObject, CLLocationManagerDelegate {
 
-    private let motionManager = CMMotionManager()
+    private let motionManager = CMMotionManager()  // Apple recommends one motion manager per app feature.
     private let locationManager = CLLocationManager()
     private let altimeter = CMAltimeter()
-    private var proximityObserver: NSObjectProtocol?
+    private var proximityObserver: NSObjectProtocol?  // Token for the proximity notification subscription.
     private var locationRequested = false
     private var barometerActive = false
     // Five updates per second is a diagnostic display setting, not a sensor accuracy claim.
-    private let sampleInterval = 0.2
+    private let sampleInterval = 0.2  // Seconds between readings.
     @Published private(set) var message: String?
 
     // Raw acceleration includes gravity, measured in g.
+    // (A phone lying flat reads about -1 g on the Z axis because of gravity.)
     @Published var accelerometerX: Double = 0
     @Published var accelerometerY: Double = 0
     @Published var accelerometerZ: Double = 0
@@ -40,8 +55,8 @@ final class SensorService: NSObject, ObservableObject, CLLocationManagerDelegate
     @Published var longitude: Double = 0
     @Published var speed: Double = 0
 
-    @Published var pressure: Double = 0
-    @Published var relativeAltitude: Double = 0
+    @Published var pressure: Double = 0  // Kilopascals.
+    @Published var relativeAltitude: Double = 0  // Metres since the barometer was started.
 
     @Published var objectIsNear: Bool = false
 
@@ -61,6 +76,7 @@ final class SensorService: NSObject, ObservableObject, CLLocationManagerDelegate
 
         motionManager.accelerometerUpdateInterval = sampleInterval
 
+        // The closure runs for every new reading, on the main queue (`.main`).
         motionManager.startAccelerometerUpdates(to: .main) { [weak self] data, _ in
 
             guard let data = data else {
@@ -124,6 +140,7 @@ final class SensorService: NSObject, ObservableObject, CLLocationManagerDelegate
     }
 
     /// Use Apple’s fused motion estimate for pitch, roll, and yaw.
+    // Pitch = tilt forward/back, roll = tilt left/right, yaw = rotation around the vertical axis.
     func startDeviceMotion() {
         guard motionManager.isDeviceMotionAvailable else {
             message = "Device Motion is not available on this device."
@@ -158,6 +175,7 @@ final class SensorService: NSObject, ObservableObject, CLLocationManagerDelegate
         locationManager.stopUpdatingLocation()
     }
 
+    // Called when the user answers the permission prompt; continue if GPS was requested.
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         if locationRequested { updateLocationPermission() }
     }
@@ -178,6 +196,7 @@ final class SensorService: NSObject, ObservableObject, CLLocationManagerDelegate
         _ manager: CLLocationManager,
         didUpdateLocations locations: [CLLocation]
     ) {
+        // Ignore readings after Stop, and readings with negative (invalid) accuracy.
         guard locationRequested, let location = locations.last, location.horizontalAccuracy >= 0 else {
             return
         }
@@ -185,6 +204,7 @@ final class SensorService: NSObject, ObservableObject, CLLocationManagerDelegate
         latitude = location.coordinate.latitude
         longitude = location.coordinate.longitude
 
+        // Core Location reports a negative speed when it does not know the speed.
         if location.speed >= 0 {
             speed = location.speed
         }
@@ -202,6 +222,7 @@ final class SensorService: NSObject, ObservableObject, CLLocationManagerDelegate
         altimeter.startRelativeAltitudeUpdates(to: .main) { [weak self] data, _ in
             guard let data = data else { return }
 
+            // The altimeter returns NSNumber values, converted here to Double.
             self?.relativeAltitude = data.relativeAltitude.doubleValue
             self?.pressure = data.pressure.doubleValue
         }
@@ -217,11 +238,13 @@ final class SensorService: NSObject, ObservableObject, CLLocationManagerDelegate
         guard proximityObserver == nil else { return }
         let device = UIDevice.current
         device.isProximityMonitoringEnabled = true
+        // On devices without a proximity sensor, iOS immediately sets this back to false.
         guard device.isProximityMonitoringEnabled else {
             message = "Proximity sensing is not available on this device."
             return
         }
         objectIsNear = device.proximityState
+        // The proximity sensor reports changes through NotificationCenter instead of a callback.
         proximityObserver = NotificationCenter.default.addObserver(
             forName: UIDevice.proximityStateDidChangeNotification,
             object: device,

@@ -1,4 +1,13 @@
-// Detects whether the walker has left or returned to the planned route.
+// OffRouteDetector.swift
+//
+// This file decides whether the walker has left the planned route or come back to it. It is given the
+// walker's distance from the route line, one reading at a time, and keeps a simple on-route/off-route
+// state. Two techniques stop it from reacting to GPS noise. The first is hysteresis: leaving the route
+// requires being 12 metres or more away, but coming back requires being 5 metres or less, so a reading
+// that wobbles around one threshold cannot flip the state back and forth. The second is confirmation:
+// the condition must hold for three readings in a row before the state actually changes. When the state
+// changes, it returns a message to announce; otherwise it returns nil. `NavigationSession` owns one of
+// these detectors and feeds it time-spaced readings.
 
 struct OffRouteDetector {
     // Demo settings, not field-calibrated safety thresholds.

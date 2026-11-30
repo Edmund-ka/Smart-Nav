@@ -1,18 +1,32 @@
+// PlacePickerView.swift
+//
+// This file is the list screen for choosing a starting point or destination by touch, as an
+// alternative to speaking. It appears as a sheet over the Home screen. It lists every destination
+// available in the loaded campus map, with saved (favourite) places sorted to the top and the rest in
+// alphabetical order. A search bar filters the list by name. When choosing a starting point, an extra
+// "Current location" option is shown at the top. The currently selected place shows a checkmark and
+// saved places show a star, each with a VoiceOver label. When the user taps a place, the view calls
+// the `choose` closure supplied by Home, passing the place (or nil for current location), and closes
+// itself.
+
 import SwiftUI
 
 /// Touch-based fallback for selecting an origin or destination without speech.
 struct PlacePickerView: View {
-    let choosingStart: Bool
+    let choosingStart: Bool  // True when picking the starting point; false for the destination.
     let selectedID: String?
-    var choose: (CampusPlace?) -> Void
+    var choose: (CampusPlace?) -> Void  // Callback to Home with the user's choice.
     @EnvironmentObject private var maps: CampusMapStore
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) private var dismiss  // Calling `dismiss()` closes this sheet.
     @State private var search = ""
-    @AppStorage("favoritePlaces") private var favorites = ""
+    @AppStorage("favoritePlaces") private var favorites = ""  // Comma-separated saved place IDs.
+    // The filtered and sorted list of places.
     private var places: [CampusPlace] {
         CampusPlace.available(in: maps.graph)
+            // Keep everything when the search box is empty; otherwise case-insensitive name matching.
             .filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }
             .sorted { first, second in
+                // Saved places come first; within each group sort alphabetically.
                 let firstSaved = SavedPlaces.contains(first.id, in: favorites)
                 let secondSaved = SavedPlaces.contains(second.id, in: favorites)
                 if firstSaved != secondSaved { return firstSaved }
@@ -25,7 +39,7 @@ struct PlacePickerView: View {
                 Group {
                     if choosingStart {
                         Button {
-                            choose(nil)
+                            choose(nil)  // nil means "use my current location".
                             dismiss()
                         } label: {
                             Label("Current location", systemImage: "location.fill")
@@ -46,6 +60,7 @@ struct PlacePickerView: View {
                                             AppColors.secondaryInk)
                                     }
                                     Spacer()
+                                    // Checkmark for the current choice; otherwise a star if it is saved.
                                     if selectedID == place.id {
                                         Image(systemName: "checkmark").accessibilityLabel("Selected")
                                     } else if SavedPlaces.contains(place.id, in: favorites) {
@@ -57,7 +72,7 @@ struct PlacePickerView: View {
                     }
                 }.listRowBackground(GlassBackground(shape: Rectangle()))
             }.glassListCanvas()
-                .searchable(text: $search, prompt: "Find a mapped entrance")
+                .searchable(text: $search, prompt: "Find a mapped entrance")  // Adds the search bar.
                 .navigationTitle(choosingStart ? "Starting point" : "Where to?")
                 .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }

@@ -1,10 +1,23 @@
+// ProfileView.swift
+//
+// This file is the Profile tab, which holds the user's settings and help information. It is built as a
+// SwiftUI `Form`, a scrolling list of grouped sections. The top section shows the profile photo with a
+// camera button that opens the system photo picker, plus an optional display name. The "Accessibility &
+// guidance" section has a speech-rate slider with a button to hear a sample instruction, a switch to
+// turn vibration feedback on or off, and an expandable voice command guide. The "Tools" section links
+// to the campus map data screen, saved places, and the sensor dashboard. The "Support" section explains
+// privacy, storage, and the app's current limitations. Every setting is stored with `@AppStorage`, which
+// saves it in UserDefaults, so other parts of the app (such as the speech and haptics code) read the
+// same values and the settings are remembered between launches.
+
 import PhotosUI
 import SwiftUI
 
 /// User preferences, photo selection, and expandable explanations live together on this tab.
 struct ProfileView: View {
     @EnvironmentObject private var profile: ProfilePhotoStore
-    @State private var photo: PhotosPickerItem?
+    @State private var photo: PhotosPickerItem?  // The item chosen in the photo picker.
+    // Saved settings. The keys match the ones read elsewhere, e.g. "speechRate" in GuidanceOutput.
     @AppStorage("profileName") private var name = ""
     @AppStorage("speechRate") private var speechRate = 0.5
     @AppStorage("guidanceHaptics") private var haptics = true
@@ -14,6 +27,7 @@ struct ProfileView: View {
         NavigationStack {
             Form {
                 Group {
+                    // --- Profile header ---
                     Section {
                         VStack(spacing: Spacing.s) {
                             // The camera badge is the photo control, so the header needs no extra buttons.
@@ -21,6 +35,7 @@ struct ProfileView: View {
                                 .overlay(Circle().strokeBorder(.white, lineWidth: 3))
                                 .shadow(color: AppColors.ink.opacity(0.15), radius: 8, y: 4)
                                 .overlay(alignment: .bottomTrailing) {
+                                    // PhotosPicker opens the system photo library; it only gives the app the photo picked.
                                     PhotosPicker(selection: $photo, matching: .images) {
                                         Image(systemName: "camera.fill").font(.system(size: 13, weight: .bold))
                                             .foregroundStyle(.white).frame(width: 32, height: 32)
@@ -39,6 +54,7 @@ struct ProfileView: View {
                             }
                         }.frame(maxWidth: .infinity).padding(.vertical, Spacing.m)
                         LabeledContent {
+                            // `$name` binds the text field directly to the saved setting.
                             TextField("Optional", text: $name).textContentType(.nickname)
                                 .multilineTextAlignment(.trailing)
                         } label: {
@@ -46,6 +62,7 @@ struct ProfileView: View {
                         }
                         if let error = profile.photoError { Text(error).foregroundStyle(.red) }
                     }
+                    // --- Accessibility & guidance settings ---
                     Section("Accessibility & guidance") {
                         VStack(alignment: .leading, spacing: Spacing.s) {
                             HStack {
@@ -57,6 +74,7 @@ struct ProfileView: View {
                                 .font(.poppins(.caption, weight: .semibold)).buttonStyle(.borderless)
                             }
                             // Tortoise and hare make the slider's direction obvious without reading.
+                            // The range 0.35...0.65 keeps speech understandable at both ends.
                             Slider(value: $speechRate, in: 0.35...0.65, step: 0.05) {
                                 Text("Speech rate")
                             } minimumValueLabel: {
@@ -64,6 +82,7 @@ struct ProfileView: View {
                             } maximumValueLabel: {
                                 Image(systemName: "hare.fill").accessibilityHidden(true)
                             }
+                            // VoiceOver says "Slower", "Normal", or "Faster" instead of a raw number.
                             .accessibilityValue(speechRate < 0.5 ? "Slower" : speechRate > 0.5 ? "Faster" : "Normal")
                         }
                         .padding(.vertical, 4)
@@ -72,6 +91,7 @@ struct ProfileView: View {
                                 title: "Vibration feedback", symbol: "iphone.radiowaves.left.and.right", tint: .orange)
                         }
                         .tint(AppColors.accent)
+                        // A DisclosureGroup is a row that expands to show more content when tapped.
                         DisclosureGroup {
                             InformationPage(
                                 icon: "mic.fill",
@@ -85,6 +105,7 @@ struct ProfileView: View {
                             BadgeLabel(title: "Voice command guide", symbol: "mic.fill", tint: AppColors.ink)
                         }
                     }
+                    // --- Tools: links to other screens ---
                     Section("Tools") {
                         NavigationLink {
                             CampusDataView()
@@ -112,6 +133,7 @@ struct ProfileView: View {
                             BadgeLabel(title: "Connected devices", symbol: "eyeglasses", tint: .teal)
                         }
                     }
+                    // --- Support and honest limitations ---
                     Section("Support") {
                         DisclosureGroup {
                             InformationPage(
@@ -145,9 +167,11 @@ struct ProfileView: View {
                 }.listRowBackground(GlassBackground(shape: Rectangle()))
             }.glassListCanvas().navigationTitle("Profile")
                 // A new selection replaces the previous photo-loading task.
+                // `.task(id:)` runs this async code whenever `photo` changes, cancelling any earlier run.
                 .task(id: photo) {
                     guard let photo else { return }
                     do {
+                        // Load the picked photo's raw bytes, then hand them to the store to resize and save.
                         if let data = try await photo.loadTransferable(type: Data.self) {
                             profile.setPhoto(data)
                         } else {

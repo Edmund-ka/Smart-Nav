@@ -1,3 +1,19 @@
+// SimulationRoute.swift
+//
+// This file powers the Simulation screen, which demonstrates the navigation logic without walking
+// outside. It loads the Boyd Hall to Library route from a bundled GeoJSON file using Apple's MapKit
+// GeoJSON decoder, and converts it into `MKMapPoint` values. MapKit map points are a flat projection
+// of the Earth (Web Mercator), so straight-line math such as interpolation and projection can be done
+// on x and y directly, and `distance(to:)` returns metres. The struct pre-computes the running
+// distance to every point on the route, finds the turns with `TurnInstruction.turns`, and can return
+// the coordinate at any distance along the route. The extension adds three test scenarios (following
+// the route normally, missing the first turn and walking 30 metres past it before coming back, and one
+// stray GPS reading 50 metres off) and a function that measures how far a position is from the route
+// by projecting it onto each segment. The Simulation screen uses `sample` to generate the scripted
+// walker positions and feeds them into the real `NavigationSession` engine. The turn cues and
+// `distanceFromPath` are an earlier, self-contained model that the automated checks in Tests/ use;
+// live guidance relies on `NavigationSession` and `MapGeometry` instead.
+
 import MapKit
 
 // Stores the route data, calculates distances, and provides walking coordinates.

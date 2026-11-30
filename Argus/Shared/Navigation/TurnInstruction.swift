@@ -1,3 +1,16 @@
+// TurnInstruction.swift
+//
+// This file finds the turns along the simulation route and decides when to announce each one. A turn
+// is detected by looking at three consecutive route points A, B, and C. The direction from A to B and
+// the direction from B to C are treated as vectors, and the signed angle between them is calculated
+// with atan2 of their cross product and dot product. If the path bends by 45 degrees or more, point B
+// is a turn, and the sign of the angle says whether it is left or right. Turns in the first 35 metres
+// are skipped because there would not be room to warn the walker in advance. `crossesTrigger` then
+// answers one question on each step of a simulated walk: did the walker just pass the point 35 metres
+// before the turn? It is written so the instruction fires exactly once, only while moving forward, and
+// never after the turn itself has been passed. `SimulationRoute` builds these turn cues, and the
+// automated checks in Tests/ use them; live guidance finds turns with `RouteInstructions` instead.
+
 import Foundation
 
 // Represents a turn along the walking route and determines when to give directions.
