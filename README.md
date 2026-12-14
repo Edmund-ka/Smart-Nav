@@ -6,7 +6,7 @@ An iPhone campus-navigation project with voice destination selection, a curated 
 
 Open `Smart_nav.xcodeproj` in Xcode and run the `Smart_nav` scheme. The displayed app name is **Argus**. The project currently targets iOS 26.5 or newer. Running on a physical iPhone requires your normal signing setup.
 
-Home opens a clean campus map. Tap the voice Search control, say a supported destination, review it, and tap Start to review native Argus guidance. The menu offers Apple Maps as an explicit unverified fallback. The menu also offers a destination list. The greeting uses the phone's local hour and reads “Good morning/afternoon/evening, Edmund.”
+Home is an in-app walking-navigation screen. Search for a campus building, a place or an address (or long-press the map), review the MapKit walking route, tap Start, and Argus speaks turn-by-turn directions from live GPS, reroutes when you leave the route and announces arrival. Apple Maps is never opened. See [the navigation architecture](docs/NAVIGATION_ARCHITECTURE.md) and [field testing guide](docs/FIELD_TESTING.md). The greeting uses the phone's local hour.
 
 ## Project layout
 
@@ -14,7 +14,9 @@ Home opens a clean campus map. Tap the voice Search control, say a supported des
 | --- | --- |
 | `Argus/App` | App entry point, shared state ownership, and four-tab navigation |
 | `Argus/Appearance` | Colors, Poppins typography, glass surfaces, and primary buttons |
-| `Argus/Screens/Home` | Home layout, greeting, microphone input, spoken-place parsing, location, and route preview |
+| `Argus/Location` | The Core Location manager used by Home |
+| `Argus/Navigation` | Home search, MapKit walking routes, progress, off-route, rerouting, arrival and speech decisions |
+| `Argus/Screens/Home` | Home map, search bar, guidance panels, greeting and microphone input |
 | `Argus/Screens/Simulation` | One-page map/image presentation and playback controls |
 | `Argus/Screens/WalkRecording` | Saved-data models, sensor capture, recording controls, walk details, and replay |
 | `Argus/Screens/Profile` | Profile photo, preferences, saved places, and explanatory content |
@@ -50,7 +52,7 @@ For a plain-language list of source files, see [the file guide](docs/FILE_GUIDE.
 
 ## Semester-one navigation
 
-Home now plans graph routes with Dijkstra. The native guidance screen supports demonstrations and foreground Core Location guidance on verified datasets. The bundled route is still an approximate demonstration: **no field-verified campus route is supplied**, so live guidance is disabled for it. Simulate and recorded replay use the same navigation engine as live mode.
+The Simulate tab and recorded replay use the campus graph engine (Dijkstra planner and `NavigationSession`). Home no longer uses the graph: it uses MapKit walking directions (see above). The bundled campus route is still an approximate demonstration: **no field-verified campus route is supplied**.
 
 Start with [the commented-code architecture walkthrough](docs/semester-one/ARCHITECTURE.md), [professor Chapter 3 alignment](docs/CHAPTER3_ALIGNMENT.md), [all 88 detailed requirements](docs/REQUIREMENTS_TRACEABILITY.md), and [the demonstration script](docs/semester-one/DEMONSTRATION.md). See [actual evaluation results](docs/semester-one/EVALUATION.md) and [field work](docs/semester-one/FIELD_VERIFICATION.md).
 

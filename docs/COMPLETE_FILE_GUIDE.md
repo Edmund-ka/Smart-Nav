@@ -1,5 +1,7 @@
 # Argus — every project file explained
 
+> **Note (Phase 1 navigation overhaul):** Home navigation was rewritten. Files this guide describes for the old Home flow (for example `CurrentLocationService`, `NavigationController`, `LiveLocationProvider`, `PlacePickerView`) were removed. See [FILE_GUIDE.md](FILE_GUIDE.md) and [NAVIGATION_ARCHITECTURE.md](NAVIGATION_ARCHITECTURE.md) for the current structure.
+
 Reviewed November 17, 2026. Each linked filename has one paragraph explaining what it contains, what uses it and why it exists. This inventory covers 161 project files, including this guide. It excludes Git internals, macOS `.DS_Store`, Python bytecode caches and ignored per-user/build output; those are generated local bookkeeping, not project implementation. No app behavior was changed for this documentation task.
 
 The main flow is: `ArgusApp` → `MainTabView` → `HomeView` → `RoutePlanner` → `NavigationView` → `NavigationController` → `NavigationSession`. Live input comes through `LiveLocationProvider`; recording has its own `WalkRecorder`. The Home walked graph and legacy demonstration graph are deliberately different.
