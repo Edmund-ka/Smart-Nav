@@ -20,6 +20,7 @@ struct ModelChecks {
     static func main() throws {
         // Argument 1: the app's Resources folder. Optional argument 2: where to write an evaluation file.
         let resources = URL(fileURLWithPath: CommandLine.arguments[1])
+        LiveNavigationChecks.run()
         try NavigationChecks.run(resources: resources)
         try NavigationEvaluationChecks.run(
             resources: resources,

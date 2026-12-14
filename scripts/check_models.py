@@ -29,6 +29,14 @@ SOURCES = [
     "Argus/Shared/Navigation/TurnInstruction.swift",
     "Argus/Shared/Navigation/OffRouteDetector.swift",
     "Argus/Shared/Preferences/SavedPlaces.swift",
+    "Argus/Navigation/NavigationConfiguration.swift",
+    "Argus/Navigation/NavigationRoute.swift",
+    "Argus/Navigation/NavigationState.swift",
+    "Argus/Navigation/RouteProgressTracker.swift",
+    "Argus/Navigation/ArrivalDetector.swift",
+    "Argus/Navigation/InstructionAnnouncer.swift",
+    "Argus/Navigation/RouteGuidanceEngine.swift",
+    "Tests/LiveNavigationChecks.swift",
     "Tests/WalkModelChecks.swift",
     "Tests/NavigationChecks.swift",
     "Tests/NavigationEvaluationChecks.swift",
@@ -38,10 +46,10 @@ SOURCES = [
 
 
 # Also add every Swift file in Shared/CampusMap and Shared/Guidance, in sorted order, except the files
-# that depend on the device (GPS, speech/haptics output, the app's controller, and the map store).
+# that depend on the device (speech/haptics output and the map store).
 SOURCES += [str(p.relative_to(ROOT)) for folder in ("CampusMap", "Guidance")
             for p in sorted((ROOT / "Argus/Shared" / folder).glob("*.swift"))
-            if p.name not in {"LiveLocationProvider.swift", "GuidanceOutput.swift", "NavigationController.swift", "CampusMapStore.swift"}]
+            if p.name not in {"GuidanceOutput.swift", "CampusMapStore.swift"}]
 
 def main():
     # Keep compiler caches and test binaries out of the source tree.
