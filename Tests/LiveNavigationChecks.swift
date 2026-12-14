@@ -109,6 +109,18 @@ enum LiveNavigationChecks {
         precondition(near(route.distance, 350, 1), "Route length is the polyline length")
         precondition(near(route.steps[1].maneuverDistance, 200, 1), "Turn is placed at the corner")
         precondition(near(route.steps[2].maneuverDistance, 350, 1), "Arrival is placed at the end")
+        // Real MapKit data: the destination step's polyline starts at the last leg, not at the end.
+        let lastLeg = NavigationRoute(
+            coordinates: lRoute().coordinates, expectedTravelTime: 0,
+            steps: [
+                .init(instruction: "Proceed to the route", distance: 0, startCoordinate: point(east: 0, north: 0)),
+                .init(instruction: "Turn left", distance: 50, startCoordinate: point(east: 200, north: 0)),
+                .init(
+                    instruction: "The destination is on your right", distance: 100,
+                    startCoordinate: point(east: 200, north: 50)),
+            ])
+        precondition(near(lastLeg.steps[2].maneuverDistance, 350, 1), "Destination step belongs at the route end")
+        precondition(ManeuverKind(instruction: "Proceed to the route") == .straight)
         precondition(near(route.walkingSpeed(default: 1.3), 1.4, 0.01), "Pace comes from the provider estimate")
         precondition(ManeuverKind(instruction: "Turn left onto North Street") == .turnLeft)
         precondition(ManeuverKind(instruction: "Turn right") == .turnRight)

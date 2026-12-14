@@ -42,11 +42,13 @@ private struct HomeContent: View {
     @ObservedObject var search: DestinationSearchService
     @ObservedObject var voice: VoiceDestinationInput
 
-    @State private var camera: MapCameraPosition = .userLocation(fallback: .region(NavigationMapView.campusRegion))
+    /// Starts on TSU; moves to the user once the iPhone reports a real fix.
+    @State private var camera: MapCameraPosition = .region(NavigationMapView.campusRegion)
     @FocusState private var searchFocused: Bool
     @State private var topHeight: CGFloat = 0
     @State private var bottomHeight: CGFloat = 0
     @State private var notice: String?
+    @State private var hasCenteredOnUser = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AppStorage("profileName") private var profileName = ""
@@ -99,13 +101,26 @@ private struct HomeContent: View {
                 guard !state.isGuiding else { return }
                 location.setMode(scenePhase == .active && selectedTab == .home ? .browsing : .off)
             }
-            .onChange(of: location.latestSample?.coordinate) {
-                if let coordinate = location.latestSample?.coordinate {
+            // `onReceive` also delivers the value present when the view subscribes, so a fix that arrived
+            // during launch still centres the map.
+            .onReceive(location.$latestSample) { sample in
+                if let coordinate = sample?.coordinate {
                     search.updateRegion(center: coordinate.clCoordinate)
+                    // MapKit does not leave the fallback region by itself when the first fix arrives.
+                    if !hasCenteredOnUser, state == .idle, !camera.positionedByUser {
+                        hasCenteredOnUser = true
+                        // A short delay lets the map finish its first layout, which would otherwise
+                        // replace a camera change made in the same moment.
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(600))
+                            if state == .idle, !camera.positionedByUser {
+                                setCamera(.region(Self.region(around: coordinate)))
+                            }
+                        }
+                    }
                 }
-                followSimulatedWalkerIfNeeded()
             }
-            .onChange(of: navigation.progress) { followSimulatedWalkerIfNeeded() }
+            .onChange(of: navigation.progress) { followWalker() }
             .onChange(of: state) { oldState, newState in updateCamera(from: oldState, to: newState) }
             .onChange(of: navigation.route?.id) { if state == .routePreview { showWholeRoute() } }
             .onChange(of: searchFocused) {
@@ -221,7 +236,7 @@ private struct HomeContent: View {
 
     private var recenterButton: some View {
         Button(action: recenter) {
-            Image(systemName: camera.followsUserLocation ? "location.fill" : "location")
+            Image(systemName: camera.positionedByUser ? "location" : "location.fill")
                 .font(.system(size: 19, weight: .semibold))
                 .frame(width: 50, height: 50)
                 .background(GlassBackground(shape: Circle()))
@@ -258,17 +273,21 @@ private struct HomeContent: View {
         notice = nil
     }
 
+    private static func region(around coordinate: MapCoordinate) -> MKCoordinateRegion {
+        MKCoordinateRegion(center: coordinate.clCoordinate, latitudinalMeters: 600, longitudinalMeters: 600)
+    }
+
     private func recenter() {
-        guard location.latestSample != nil || navigation.isSimulating else {
+        guard let here = location.latestSample?.coordinate ?? navigation.progress?.snappedCoordinate else {
             notice = location.isDenied ? "Location access is off." : "Your location isn't available yet."
             setCamera(.region(NavigationMapView.campusRegion))
             return
         }
         notice = nil
-        if navigation.isSimulating {
-            followSimulatedWalkerIfNeeded(force: true)
+        if state.isGuiding {
+            followWalker(force: true)
         } else {
-            setCamera(.userLocation(followsHeading: state.isGuiding, fallback: .region(NavigationMapView.campusRegion)))
+            setCamera(.region(Self.region(around: here)))
         }
     }
 
@@ -278,14 +297,9 @@ private struct HomeContent: View {
         case .routePreview:
             showWholeRoute()
         case .navigating where !oldState.isGuiding:
-            if navigation.isSimulating {
-                followSimulatedWalkerIfNeeded(force: true)
-            } else {
-                // Heading-up camera that follows the walker; MapKit falls back to north-up without a compass.
-                setCamera(.userLocation(followsHeading: true, fallback: .automatic))
-            }
+            followWalker(force: true)
         case .idle:
-            setCamera(.userLocation(fallback: .region(NavigationMapView.campusRegion)))
+            if let here = location.latestSample?.coordinate { setCamera(.region(Self.region(around: here))) }
         default:
             break
         }
@@ -295,22 +309,39 @@ private struct HomeContent: View {
     private func showWholeRoute() {
         guard let route = navigation.route, route.coordinates.count > 1 else { return }
         var rect = MKMapRect.null
-        for point in route.coordinates {
+        // Include the walker and the destination pin as well as the line, so nothing sits off screen.
+        var points = route.coordinates
+        if let here = location.latestSample?.coordinate { points.append(here) }
+        if let destination = navigation.destination?.coordinate { points.append(destination) }
+        for point in points {
             rect = rect.union(MKMapRect(origin: MKMapPoint(point.clCoordinate), size: MKMapSize(width: 1, height: 1)))
         }
         let padding = max(rect.size.width, rect.size.height) * 0.25 + 80
         setCamera(.rect(rect.insetBy(dx: -padding, dy: -padding)))
     }
 
-    /// During a simulated walk there is no GPS dot to follow, so the camera follows the simulated position.
-    private func followSimulatedWalkerIfNeeded(force: Bool = false) {
-        guard navigation.isSimulating, state.isGuiding, let route = navigation.route,
-            let position = navigation.progress?.snappedCoordinate ?? route.coordinates.first
-        else { return }
-        // Respect a user who panned away, unless they asked to recenter.
+    /// The navigation camera: street level, tilted, centred on the walker and turned to face the
+    /// direction of travel. It is moved on every reading rather than using MapKit's own tracking mode,
+    /// which resets the zoom to city level. Heading comes from the compass when available, otherwise
+    /// from the direction of the route at the walker's position (north-up only when neither is known).
+    private func followWalker(force: Bool = false) {
+        guard state.isGuiding else { return }
+        // Respect a user who panned or zoomed away, unless they pressed recenter.
         if !force, camera.positionedByUser { return }
-        let heading = MapGeometry.bearing(at: navigation.progress?.distanceTraveled ?? 0, on: route.coordinates)
-        camera = .camera(MapCamera(centerCoordinate: position.clCoordinate, distance: 450, heading: heading, pitch: 40))
+        let routePosition = navigation.progress?.snappedCoordinate
+        let gps = navigation.isSimulating ? nil : location.latestSample?.coordinate
+        guard let center = gps ?? routePosition ?? navigation.route?.coordinates.first else { return }
+        let routeHeading = navigation.route.map {
+            MapGeometry.bearing(at: navigation.progress?.distanceTraveled ?? 0, on: $0.coordinates)
+        }
+        let heading = (navigation.isSimulating ? nil : location.heading) ?? routeHeading ?? 0
+        let target = MapCameraPosition.camera(
+            MapCamera(centerCoordinate: center.clCoordinate, distance: 350, heading: heading, pitch: 45))
+        if reduceMotion {
+            camera = target
+        } else {
+            withAnimation(.linear(duration: force ? 0.6 : 0.9)) { camera = target }
+        }
     }
 
     private func setCamera(_ position: MapCameraPosition) {

@@ -69,6 +69,13 @@ final class LocationManager: NSObject, ObservableObject, CLLocationManagerDelega
     /// Waits up to `timeout` seconds for a fresh, usable reading. Used before the first route request,
     /// when the map may have opened only a moment ago.
     func freshSample(maximumAge: TimeInterval = 30, timeout: TimeInterval = 10) async -> LocationSample? {
+        if let sample = latestSample, Date().timeIntervalSince(sample.timestamp) <= maximumAge { return sample }
+        // In browsing mode iOS only reports after 10 m of movement, so someone standing still never
+        // gets a new reading. Restarting updates makes Core Location deliver a current fix right away.
+        if isAuthorized, mode != .off {
+            manager.stopUpdatingLocation()
+            manager.startUpdatingLocation()
+        }
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             if let sample = latestSample, Date().timeIntervalSince(sample.timestamp) <= maximumAge { return sample }

@@ -133,6 +133,9 @@ struct NavigationRoute: Identifiable, Equatable {
                 position = projection.progress
             }
             position = max(position, searchFrom)
+            // MapKit's last step ("The destination is on your right") covers the final leg, so its
+            // polyline starts before the end. What it describes happens at the end of the route.
+            if ManeuverKind(instruction: step.instruction) == .arrive { position = total }
             placed.append(
                 NavigationStep(instruction: step.instruction, distance: step.distance, maneuverDistance: position))
             searchFrom = position
