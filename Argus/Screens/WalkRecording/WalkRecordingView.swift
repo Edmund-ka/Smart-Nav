@@ -43,7 +43,7 @@ struct WalkRecordingView: View {
                                     symbol: recorder.recording
                                         ? "record.circle.fill" : recorder.draft != nil ? "checkmark" : "figure.walk",
                                     tint: recorder.recording
-                                        ? .red : recorder.draft != nil ? GuidanceStep.success : AppColors.accent,
+                                        ? .red : recorder.draft != nil ? AppColors.success : AppColors.accent,
                                     size: 44
                                 )
                                 .symbolEffect(.pulse, isActive: recorder.recording)

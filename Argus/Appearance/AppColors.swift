@@ -16,4 +16,6 @@ enum AppColors {
     static let ink = Color(red: 7 / 255, green: 45 / 255, blue: 80 / 255)  // Dark navy text.
     static let secondaryInk = Color(red: 53 / 255, green: 86 / 255, blue: 111 / 255)  // Supporting text.
     static let accent = Color(red: 254 / 255, green: 92 / 255, blue: 141 / 255)  // Pink highlight.
+    static let warning = Color(red: 0.93, green: 0.45, blue: 0.13)  // Orange: obstacles and cautions.
+    static let success = Color(red: 0.11, green: 0.6, blue: 0.4)  // Green: completed states.
 }

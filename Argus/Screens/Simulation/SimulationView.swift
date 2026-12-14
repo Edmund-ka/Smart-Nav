@@ -212,7 +212,7 @@ struct SimulationView: View {
             HStack(alignment: .top, spacing: Spacing.m) {
                 IconBadge(
                     symbol: checkpoint?.symbol ?? statusSymbol,
-                    tint: checkpoint != nil ? GuidanceStep.warning : AppColors.ink, size: 40)
+                    tint: checkpoint != nil ? AppColors.warning : AppColors.ink, size: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(checkpoint?.title ?? statusTitle).font(.poppins(.headline, weight: .semibold))
                     Text(checkpoint?.description ?? alert ?? lastInstruction).font(.poppins(.callout))
@@ -288,7 +288,7 @@ struct SimulationView: View {
                     Button {
                         present(point)
                     } label: {
-                        BadgeLabel(title: point.title, symbol: point.symbol, tint: GuidanceStep.warning)
+                        BadgeLabel(title: point.title, symbol: point.symbol, tint: AppColors.warning)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }.buttonStyle(.plain)
                 }
