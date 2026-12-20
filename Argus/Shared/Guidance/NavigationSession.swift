@@ -28,16 +28,13 @@ struct NavigationSession {
     var settings: NavigationSettings
     private(set) var status: Status = .waiting
     private(set) var progress = 0.0  // Estimated metres walked along the route.
-    private(set) var position: NavigationPosition?  // The last accepted raw reading.
-    private(set) var matchedPosition: MapCoordinate?  // That reading snapped onto the route line.
     private(set) var events: [NavigationEvent] = []  // Every event produced so far, in order.
     // Read-only audit label for the last fix; does not alter thresholds or guidance decisions.
     private(set) var lastInputDecision = "notReceived"
     private(set) var rejectedReadings = 0
     private(set) var acceptedReadings = 0
-    private(set) var recentPositions: [NavigationPosition] = []  // The last 8 accepted readings (for the map trail).
-    /// Smoothed walking speed along the route (m/s); lets the screen glide between GPS fixes.
-    private(set) var speed = 0.0
+    /// Smoothed walking speed used to predict progress between readings.
+    private var speed = 0.0
     /// Sensor time of the last progress estimate.
     private(set) var lastProgressTime: Date?
     private var detector = OffRouteDetector()
@@ -53,13 +50,7 @@ struct NavigationSession {
     private var startedNearOrigin = false  // Guidance only begins after the walker is seen near the start.
     private var lastRerouteAttempt: Date?
 
-    // Convenience values used by the screens.
-    var lastInstruction: String { events.last?.message ?? "Waiting for a reliable position." }
-    // The first instruction that is still ahead of the walker.
-    var nextInstruction: RouteInstruction? { instructions.first { $0.meters >= progress } }
-    // `map` on an optional: if there is a next instruction, compute the metres to it; otherwise nil.
-    var distanceToNext: Double? { nextInstruction.map { max(0, $0.meters - progress) } }
-    var remaining: Double { max(0, route.distance - progress) }
+    private var remaining: Double { max(0, route.distance - progress) }
 
     init(
         graph: CampusGraph, route: PlannedRoute, source: PositionSource,
@@ -172,10 +163,7 @@ struct NavigationSession {
         else { return [] }
         // The reading is accepted from here on.
         lastAccepted = reading
-        position = reading
         acceptedReadings += 1
-        recentPositions.append(reading)
-        recentPositions = Array(recentPositions.suffix(8))
         let wasUncertain = status == .uncertain
         // Confirm with time-spaced readings: three callbacks in one burst must not count as three seconds.
         // Step 5: off-route detection. With 2 s over 3 readings, readings count at most once per second.
@@ -197,7 +185,6 @@ struct NavigationSession {
         }
         if detector.offRoute {
             lastInputDecision = "confirmedOffRoute"
-            matchedPosition = nil
             tryReroute(at: reading)
             return Array(events.dropFirst(firstEvent))
         }
@@ -205,7 +192,6 @@ struct NavigationSession {
         // weighted by its reported accuracy, instead of pausing guidance.
         guard projection.distance <= settings.matchCorridorMeters else {
             lastInputDecision = "uncertainRouteMatch"
-            matchedPosition = nil
             arrivalCount = 0
             arrivalStart = nil
             // Guidance pauses in the gap between the corridor and confirmed departure.
@@ -228,9 +214,8 @@ struct NavigationSession {
         if wasUncertain { emit(.locationRecovered, at: reading.time, message: "Location readings have recovered.") }
         lastInputDecision = "following"
         status = .following
-        // Step 7: update the smoothed progress estimate and the on-route marker position.
+        // Step 7: update the smoothed progress estimate.
         updateProgress(measured: projection.progress, accuracy: reading.accuracy, time: reading.time)
-        matchedPosition = MapGeometry.coordinate(at: progress, on: route.coordinates)
         // Step 8: announce any instruction that is now within range (25 m ahead to 8 m behind).
         for instruction in instructions where !emitted.contains(instruction.id) {
             let distance = instruction.meters - progress
@@ -335,7 +320,6 @@ struct NavigationSession {
     mutating func markUncertain(at time: Date, message: String = "Location is uncertain. Precise guidance is paused.") {
         if status != .uncertain { emit(.uncertain, at: time, message: message) }
         status = .uncertain
-        matchedPosition = nil
         detector.resetConfirmation()
         lastConfirmation = nil
         arrivalStart = nil

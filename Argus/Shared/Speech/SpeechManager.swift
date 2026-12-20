@@ -24,9 +24,6 @@ final class SpeechManager: ObservableObject {
             if isMuted { output.stop() }
         }
     }
-    /// The last instruction sent for speech, shown for reference and used by tests of the screen.
-    @Published private(set) var lastSpoken: String?
-
     private let output = SpeechOutput()
     private var repeatFilter = SpeechRepeatFilter()
 
@@ -40,14 +37,12 @@ final class SpeechManager: ObservableObject {
     /// Speaks a navigation instruction unless muted or just spoken.
     func announce(_ text: String, at time: Date = Date()) {
         guard !text.isEmpty, repeatFilter.shouldSpeak(text, at: time) else { return }
-        lastSpoken = text
         guard !isMuted else { return }
         output.speak(text, rate: rate)  // `speak` interrupts anything older, so instructions never overlap.
     }
 
     /// Speaks `text` now because the user asked (Repeat button), bypassing mute and the repeat filter.
     func repeatInstruction(_ text: String) {
-        lastSpoken = text
         output.speak(text, rate: rate)
     }
 

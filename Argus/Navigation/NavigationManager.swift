@@ -37,8 +37,6 @@ final class NavigationManager: ObservableObject {
     @Published private(set) var isSimulating = false
     @Published private(set) var readingQuality: RouteGuidanceEngine.ReadingQuality = .none
     @Published private(set) var lastReadingTime: Date?
-    /// Simulated walking speed multiplier (1× = 1.4 m/s).
-    @Published var simulationSpeed = 1.0
 
     let location: LocationManager
     let speech: SpeechManager
@@ -283,7 +281,7 @@ final class NavigationManager: ObservableObject {
         guard let coordinate = MapGeometry.coordinate(at: simulatedDistance, on: route.coordinates) else { return }
         let sample = LocationSample(coordinate: coordinate, horizontalAccuracy: 5, timestamp: Date())
         process(sample, now: sample.timestamp)
-        simulatedDistance = min(route.distance + 5, simulatedDistance + Self.simulatedPace * simulationSpeed)
+        simulatedDistance = min(route.distance + 5, simulatedDistance + Self.simulatedPace)
     }
 
     private func stopSimulation() {

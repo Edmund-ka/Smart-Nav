@@ -15,13 +15,10 @@ import SwiftUI
 /// Reuses SpeechOutput. Events map to documented iOS feedback patterns and respect the user's preference.
 final class GuidanceOutput: ObservableObject {
     private let speech = SpeechOutput()
-    // Keep navigation events in the log while the shared audio session belongs to voice input.
-    // (While the microphone is listening for a voice command, speaking would interrupt it.)
-    var isListening = false
     // The background task that plays the double pulse for a right turn, kept so it can be cancelled.
     private var pulseTask: Task<Void, Never>?
     func announce(_ events: [NavigationEvent]) {
-        guard !isListening, !events.isEmpty else { return }
+        guard !events.isEmpty else { return }
         // Saved speech rate, or 0.5 (normal speed) if the user never changed it.
         let rate = UserDefaults.standard.object(forKey: "speechRate") as? Double ?? 0.5
         // Combine same-fix messages, and queue them behind anything still playing, so a turn,
@@ -52,7 +49,7 @@ final class GuidanceOutput: ObservableObject {
         default: UISelectionFeedbackGenerator().selectionChanged()
         }
     }
-    // Speaks a single message immediately, used for "repeat instruction" and "where am I".
+    // Speaks a single message immediately, used by the simulation repeat button.
     func repeatMessage(_ message: String) {
         speech.speak(message, rate: UserDefaults.standard.object(forKey: "speechRate") as? Double ?? 0.5)
     }

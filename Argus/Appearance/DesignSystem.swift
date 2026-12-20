@@ -14,17 +14,15 @@ import SwiftUI
 
 /// Shared spacing and shape tokens. An 8-point grid keeps rhythm consistent between screens.
 enum Spacing {
-    static let xs: CGFloat = 4
     static let s: CGFloat = 8
     static let m: CGFloat = 12
     static let l: CGFloat = 16
     static let xl: CGFloat = 24
 }
 
-// Corner radius tokens for small controls, cards, and bottom sheets.
+// Corner radius tokens for small controls and bottom sheets.
 enum Radius {
     static let control: CGFloat = 14
-    static let card: CGFloat = 22
     static let sheet: CGFloat = 28
 }
 
@@ -61,7 +59,6 @@ struct BadgeLabel: View {
 struct Chip: View {
     let text: String
     var symbol: String?
-    var prominent = false  // Prominent chips are filled dark with white text.
     var body: some View {
         HStack(spacing: 5) {
             if let symbol { Image(systemName: symbol).font(.system(size: 11, weight: .bold)) }
@@ -69,11 +66,8 @@ struct Chip: View {
         }
         .font(.poppins(.caption, weight: .semibold))
         .padding(.horizontal, 10).padding(.vertical, 6)
-        .foregroundStyle(prominent ? .white : AppColors.ink)
-        // `AnyShapeStyle` wraps both options in one type, because the two branches of the
-        // ternary would otherwise have different types.
-        .background(
-            prominent ? AnyShapeStyle(AppColors.ink) : AnyShapeStyle(AppColors.ink.opacity(0.07)), in: Capsule())
+        .foregroundStyle(AppColors.ink)
+        .background(AppColors.ink.opacity(0.07), in: Capsule())
     }
 }
 

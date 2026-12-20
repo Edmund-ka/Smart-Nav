@@ -13,13 +13,7 @@ import Foundation
 
 /// Owns the selected map. Invalid imports never replace the last usable graph.
 final class CampusMapStore: ObservableObject {
-    // A fresh random ID every time the graph changes. Views can watch this single value to know
-    // "the map was replaced" without comparing two whole graphs.
-    @Published private(set) var revision = UUID()
-    // `private(set)` means other code can read the graph but only this class can change it.
-    @Published private(set) var graph: CampusGraph? {
-        didSet { revision = UUID() }  // Property observer: runs after every assignment to `graph`.
-    }
+    @Published private(set) var graph: CampusGraph?
     @Published private(set) var error: String?  // Last load/import error message, shown in the UI.
     // Where an imported map is saved on the phone so it is still there the next time the app opens.
     private let url = URL.applicationSupportDirectory.appending(path: "campus-map.json")

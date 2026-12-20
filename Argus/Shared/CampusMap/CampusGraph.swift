@@ -111,7 +111,7 @@ struct CampusGraph: Codable {
             && route.steps.map { $0.edge.id } == review.edgeIDs
     }
 
-    // Loads the map the Home screen uses by default: the walked Boyd-to-Library route bundled in the app.
+    // Default graph for campus map imports and walk recording.
     static func homeMap() throws -> Self {
         // `Bundle.main.url` finds a resource file that was copied into the app when it was built.
         guard let url = Bundle.main.url(forResource: "boyd_library_walked", withExtension: "json") else {
@@ -123,12 +123,6 @@ struct CampusGraph: Codable {
     // Looks up a node by its ID (a simple linear search, fine for a small campus graph).
     func node(_ id: String) -> CampusNode? { nodes.first { $0.id == id } }
 
-    /// The start of the walk-reviewed route that ends at `destination`. Home uses it when the
-    /// walker's own position cannot be matched to a verified junction, and tells them how far away it is.
-    func reviewedOrigin(endingAt destination: String) -> CampusNode? {
-        guard let review = walkReview, review.destination == destination else { return nil }
-        return node(review.origin)
-    }
     // Finds the entrance node that belongs to a destination place, e.g. the library's front door.
     func entrance(for placeID: String) -> CampusNode? { nodes.first { $0.placeID == placeID && $0.isEntrance } }
 
