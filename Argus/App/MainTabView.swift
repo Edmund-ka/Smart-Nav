@@ -45,7 +45,7 @@ struct MainTabView: View {
             // Each screen hides the system tab bar; `.tag` links it to an AppTab value.
             HomeView(selectedTab: $selection)
                 .toolbarVisibility(.hidden, for: .tabBar).tag(AppTab.home)
-            SimulationView(isTabSelected: selection == .simulate)
+            WalkSimulatorView(isTabSelected: selection == .simulate)
                 .toolbarVisibility(.hidden, for: .tabBar).tag(AppTab.simulate)
             WalkRecordingView()
                 .toolbarVisibility(.hidden, for: .tabBar).tag(AppTab.record)
@@ -53,11 +53,13 @@ struct MainTabView: View {
                 .toolbarVisibility(.hidden, for: .tabBar).tag(AppTab.profile)
         }
         // Home already owns its tab row inside the bottom card.
-        // For the other tabs, place the custom tab bar in the bottom safe area on a frosted background.
+        // For the other tabs, place the custom tab bar in the bottom safe area on an opaque background.
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if selection != .home {
                 AppTabBar(selection: $selection)
-                    .background(GlassBackground(shape: Rectangle()).ignoresSafeArea(edges: .bottom))
+                    .padding(.bottom, 3)
+                    .background(Color.white.ignoresSafeArea(edges: .bottom))
+                    .overlay(alignment: .top) { Divider() }
             }
         }
         // App-wide styling, inherited by every child view.

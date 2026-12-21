@@ -6,8 +6,6 @@
 // settings. If the user has turned on Reduce Transparency or Increase Contrast, it draws a solid light
 // blue fill instead, because see-through backgrounds make text harder to read for people with low
 // vision. The background is purely decorative, so it ignores touches and is hidden from VoiceOver.
-// The file also adds `glassListCanvas()`, a helper that gives every list screen the same soft
-// gradient background.
 
 import SwiftUI
 
@@ -31,22 +29,5 @@ struct GlassBackground<S: InsettableShape>: View {
         }
         .allowsHitTesting(false)  // Taps pass through to the controls on top.
         .accessibilityHidden(true)
-    }
-}
-
-extension View {
-    /// One shared background keeps all grouped lists consistent with the sketch palette.
-    func glassListCanvas() -> some View {
-        // Hide the list's default grey background so the gradient shows through.
-        scrollContentBackground(.hidden)
-            .background(
-                // Diagonal gradient from light blue, through white, to a faint pink.
-                LinearGradient(
-                    colors: [
-                        AppColors.mist,
-                        Color.white,
-                        AppColors.accent.opacity(0.12),
-                    ], startPoint: .topLeading, endPoint: .bottomTrailing
-                ).ignoresSafeArea())
     }
 }

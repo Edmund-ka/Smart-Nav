@@ -14,7 +14,7 @@ Home is a self-contained walking-navigation screen built only on Apple framework
 
 ## Campus graph engine (Simulate, Record and replay)
 
-The Simulate tab and walk replay still use the campus graph pipeline. It is unchanged by Phase 1.
+Custom simulations use MapKit and the Home guidance engine. The original campus demo and recorded replay use the graph pipeline.
 
 1. `Shared/CampusMap/CampusGraph.swift`: what a campus map contains.
 2. `Shared/CampusMap/GraphValidator.swift`: checks that map records agree.
@@ -84,6 +84,9 @@ The projection equation, shortest-path loop, confirmation timing, arrival checks
 | [SensorService.swift](../Argus/Screens/Sensors/SensorService.swift) | On-demand hardware diagnostics. WalkRecorder separately owns sensors used for saved walks. |
 | [AccessibilityCheckpoint.swift](../Argus/Screens/Simulation/AccessibilityCheckpoint.swift) | Authored presentation observations, not camera detections. Fractions place approximate markers on the demo line. |
 | [CampusPhotoView.swift](../Argus/Screens/Simulation/CampusPhotoView.swift) | Load a bundled image only when its name or description changes, not on every playback tick. |
+| [WalkSimulatorView.swift](../Argus/Screens/Simulation/WalkSimulatorView.swift) | Route builder, playback, event log and MapKit rerouting. |
+| [SimulationPlacePicker.swift](../Argus/Screens/Simulation/SimulationPlacePicker.swift) | Search and map pins for either endpoint. |
+| [SimulatedWalk.swift](../Argus/Navigation/SimulatedWalk.swift) | Virtual sensor time, simulated positions and injected incidents. |
 | [SimulationView.swift](../Argus/Screens/Simulation/SimulationView.swift) | Single-page presentation using scripted positions, not live GPS or obstacle detection. |
 | [WalkData.swift](../Argus/Screens/WalkRecording/WalkData.swift) | Codable models define the saved JSON format. Optional fields keep older walks readable. |
 | [WalkDetailView.swift](../Argus/Screens/WalkRecording/WalkDetailView.swift) | Reads the latest saved walk by ID so renames and deletions update this screen. |

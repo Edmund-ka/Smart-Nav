@@ -1,7 +1,7 @@
 // ProfileView.swift
 //
 // This file is the Profile tab, which holds the user's settings and help information. It is built as a
-// SwiftUI `Form`, a scrolling list of grouped sections. The top section shows the profile photo with a
+// SwiftUI `List`, a scrolling list of grouped sections. The top section shows the profile photo with a
 // camera button that opens the system photo picker, plus an optional display name. The "Accessibility &
 // guidance" section has a speech-rate slider with a button to hear a sample instruction, a switch to
 // turn vibration feedback on or off, and an expandable voice command guide. The "Tools" section links
@@ -23,58 +23,72 @@ struct ProfileView: View {
     @AppStorage("guidanceHaptics") private var haptics = true
     @StateObject private var speaker = SpeechOutput()
 
+    @State private var editingName = false
+    @State private var draftName = ""
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var identity: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout(spacing: 18))
+        return layout {
+            PhotosPicker(selection: $photo, matching: .images) {
+                ProfilePhotoView(size: 76)
+                    .background(AppColors.mist, in: Circle())
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                    .overlay(alignment: .bottomTrailing) {
+                        Image(systemName: "camera.fill").font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(AppColors.ink).frame(width: 30, height: 30)
+                            .background(AppColors.accent, in: Circle())
+                            .overlay(Circle().strokeBorder(AppColors.ink, lineWidth: 2))
+                    }
+            }.buttonStyle(.plain).accessibilityLabel("Choose profile photo")
+            VStack(alignment: .leading, spacing: 4) {
+                Button {
+                    draftName = name
+                    editingName = true
+                } label: {
+                    HStack {
+                        Text(name.isEmpty ? "Your Argus" : name).font(.poppins(.title2, weight: .bold))
+                            .multilineTextAlignment(.leading)
+                        Image(systemName: "pencil").font(.headline)
+                    }.frame(minHeight: 44)
+                }.buttonStyle(.plain).accessibilityHint("Edit display name")
+                Label("On this iPhone", systemImage: "lock.fill").font(.poppins(.caption))
+                    .foregroundStyle(AppColors.mist)
+                if profile.image != nil {
+                    Button("Remove photo") { profile.setPhoto(nil) }
+                        .font(.poppins(.footnote, weight: .semibold)).buttonStyle(.borderless)
+                        .frame(minHeight: 44).tint(.white)
+                }
+            }.foregroundStyle(.white)
+        }.routePanel()
+    }
+
     var body: some View {
         NavigationStack {
-            Form {
+            List {
                 Group {
-                    // --- Profile header ---
                     Section {
-                        VStack(spacing: Spacing.s) {
-                            // The camera badge is the photo control, so the header needs no extra buttons.
-                            ProfilePhotoView(size: 88)
-                                .overlay(Circle().strokeBorder(.white, lineWidth: 3))
-                                .shadow(color: AppColors.ink.opacity(0.15), radius: 8, y: 4)
-                                .overlay(alignment: .bottomTrailing) {
-                                    // PhotosPicker opens the system photo library; it only gives the app the photo picked.
-                                    PhotosPicker(selection: $photo, matching: .images) {
-                                        Image(systemName: "camera.fill").font(.system(size: 13, weight: .bold))
-                                            .foregroundStyle(.white).frame(width: 32, height: 32)
-                                            .background(AppColors.accent, in: Circle())
-                                            .overlay(Circle().strokeBorder(.white, lineWidth: 2.5))
-                                    }
-                                    .buttonStyle(.plain)
-                                    .accessibilityLabel("Choose profile photo")
-                                }
-                            Text(name.isEmpty ? "Your Argus" : name).font(.poppins(.title2, weight: .bold))
-                            Text("Stays on this iPhone · no account needed")
-                                .font(.poppins(.caption)).foregroundStyle(AppColors.secondaryInk)
-                            if profile.image != nil {
-                                Button("Remove photo", role: .destructive) { profile.setPhoto(nil) }
-                                    .font(.poppins(.caption, weight: .semibold)).buttonStyle(.borderless)
-                            }
-                        }.frame(maxWidth: .infinity).padding(.vertical, Spacing.m)
-                        LabeledContent {
-                            // `$name` binds the text field directly to the saved setting.
-                            TextField("Optional", text: $name).textContentType(.nickname)
-                                .multilineTextAlignment(.trailing)
-                        } label: {
-                            BadgeLabel(title: "Display name", symbol: "person.fill", tint: AppColors.accent)
+                        VStack(alignment: .leading, spacing: 10) {
+                            TabHeading(title: "Profile")
+                            identity
+                            if let error = profile.photoError { Text(error).foregroundStyle(.red) }
                         }
-                        if let error = profile.photoError { Text(error).foregroundStyle(.red) }
+                        .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
                     }
-                    // --- Accessibility & guidance settings ---
-                    Section("Accessibility & guidance") {
-                        VStack(alignment: .leading, spacing: Spacing.s) {
-                            HStack {
-                                BadgeLabel(title: "Speech rate", symbol: "speaker.wave.2.fill", tint: .indigo)
-                                Spacer()
-                                Button("Hear sample", systemImage: "play.circle.fill") {
+                    Section {
+                        VStack(alignment: .leading, spacing: 8) {
+                            let layout =
+                                typeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout())
+                            layout {
+                                BadgeLabel(title: "Speech rate", symbol: "speaker.wave.2.fill", tint: AppColors.ink)
+                                Spacer(minLength: 0)
+                                Button("Preview", systemImage: "play.fill") {
                                     speaker.speak("In about 20 meters, turn right.", rate: speechRate)
                                 }
-                                .font(.poppins(.caption, weight: .semibold)).buttonStyle(.borderless)
+                                .font(.poppins(.footnote, weight: .semibold)).buttonStyle(.borderless)
+                                .padding(.horizontal, 12).frame(minHeight: 44)
+                                .background(AppColors.mist, in: Capsule())
                             }
-                            // Tortoise and hare make the slider's direction obvious without reading.
-                            // The range 0.35...0.65 keeps speech understandable at both ends.
                             Slider(value: $speechRate, in: 0.35...0.65, step: 0.05) {
                                 Text("Speech rate")
                             } minimumValueLabel: {
@@ -88,7 +102,7 @@ struct ProfileView: View {
                         .padding(.vertical, 4)
                         Toggle(isOn: $haptics) {
                             BadgeLabel(
-                                title: "Vibration feedback", symbol: "iphone.radiowaves.left.and.right", tint: .orange)
+                                title: "Vibration", symbol: "iphone.radiowaves.left.and.right", tint: AppColors.ink)
                         }
                         .tint(AppColors.accent)
                         // A DisclosureGroup is a row that expands to show more content when tapped.
@@ -96,31 +110,31 @@ struct ProfileView: View {
                             InformationPage(
                                 icon: "mic.fill",
                                 paragraphs: [
-                                    "On Home, tap the voice field and say ‘Take me to the library’ or ‘Take me to Boyd Hall.’ The route appears on the Home map. Tap Start guidance, or tap the microphone and say ‘start’.",
-                                    "During guidance, tap the microphone and say ‘repeat’, ‘where am I’, or ‘stop navigation’. The play button next to Start runs a labelled simulated walk.",
-                                    "Use the From menu to choose your current location or a campus starting point. Apple Maps is an explicit fallback in the Home menu.",
-                                    "Listening starts only when you ask. Speech recognition may need an internet connection. Continuous wake-word and locked-screen voice control are not available yet.",
+                                    "Tap the microphone on Home and say “Take me to the library” or speak a place name or address.",
+                                    "Choose a result if prompted. Review the walking route, then tap Start. Use the repeat button to hear the current instruction again.",
+                                    "Listening starts only when you ask. Speech recognition may need an internet connection.",
                                 ])
                         } label: {
-                            BadgeLabel(title: "Voice command guide", symbol: "mic.fill", tint: AppColors.ink)
+                            BadgeLabel(title: "Voice search guide", symbol: "mic.fill", tint: AppColors.ink)
                         }
+                    } header: {
+                        SectionHeading(title: "Guidance")
                     }
-                    // --- Tools: links to other screens ---
-                    Section("Tools") {
+                    Section {
                         NavigationLink {
                             CampusDataView()
                         } label: {
-                            BadgeLabel(title: "Campus map data", symbol: "map.fill", tint: .green)
+                            BadgeLabel(title: "Campus map data", symbol: "map.fill", tint: AppColors.ink)
                         }
                         NavigationLink {
                             SavedPlacesView()
                         } label: {
-                            BadgeLabel(title: "Saved places", symbol: "star.fill", tint: .yellow)
+                            BadgeLabel(title: "Saved places", symbol: "star.fill", tint: AppColors.ink)
                         }
                         NavigationLink {
                             SensorDashboardView().navigationTitle("Sensors").navigationBarTitleDisplayMode(.inline)
                         } label: {
-                            BadgeLabel(title: "Sensors", symbol: "waveform.path.ecg", tint: .red)
+                            BadgeLabel(title: "Sensors", symbol: "waveform.path.ecg", tint: AppColors.ink)
                         }
                         DisclosureGroup {
                             InformationPage(
@@ -130,42 +144,52 @@ struct ProfileView: View {
                                     "Bluetooth pairing alone does not enable camera or navigation integration.",
                                 ])
                         } label: {
-                            BadgeLabel(title: "Connected devices", symbol: "eyeglasses", tint: .teal)
+                            BadgeLabel(title: "Connected devices", symbol: "eyeglasses", tint: AppColors.ink)
                         }
+                    } header: {
+                        SectionHeading(title: "Places & tools")
                     }
-                    // --- Support and honest limitations ---
-                    Section("Support") {
+                    Section {
                         DisclosureGroup {
                             InformationPage(
                                 icon: "hand.raised.fill",
                                 paragraphs: [
                                     "Profile photos and saved walks are stored in this app on your iPhone. Delete saved walks from Record. Remove your photo from Profile.",
                                     "Recording collects GPS and reported accuracy, plus available motion and compass measurements. Keep Argus open while recording; background recording is not supported yet.",
-                                    "Exports share the data you select. Speech recognition may send audio to Apple for processing. Map tiles use network services. Argus graph routes are calculated locally.",
+                                    "Exports share the data you select. Speech recognition may send audio to Apple for processing. Home uses Apple services for place search, maps and walking directions.",
                                 ])
                         } label: {
-                            BadgeLabel(title: "Privacy & storage", symbol: "hand.raised.fill", tint: .blue)
+                            BadgeLabel(title: "Privacy & storage", symbol: "hand.raised.fill", tint: AppColors.ink)
                         }
                         DisclosureGroup {
                             InformationPage(
                                 icon: "map.fill",
                                 paragraphs: [
-                                    "Home currently offers the library and Boyd Hall as campus destinations. Argus calculates paths from the selected campus graph. The bundled trace and imported candidate paths do not verify accessible entrances, stairs, obstacles or current closures. Live guidance is available on the walk-reviewed Boyd Hall to library route; GPS positions near buildings remain approximate.",
+                                    "Home uses MapKit for walking directions. Campus paths and accessible entrances have not been verified. Check posted signs for closures.",
                                     "Simulate uses an approximate Boyd Hall–library route traced from campus imagery. It is a presentation demonstration, not live guidance.",
                                     "Argus does not detect obstacles or determine when it is safe to cross a street. Continue using your normal mobility aids.",
                                 ])
                         } label: {
                             BadgeLabel(
-                                title: "Coverage & limitations", symbol: "exclamationmark.triangle.fill", tint: .orange)
+                                title: "Coverage & limitations", symbol: "exclamationmark.triangle.fill",
+                                tint: AppColors.ink)
                         }
                         LabeledContent {
                             Text("1.0 · Campus preview")
                         } label: {
-                            BadgeLabel(title: "Version", symbol: "info", tint: .gray)
+                            BadgeLabel(title: "Version", symbol: "info", tint: AppColors.ink)
                         }
+                    } header: {
+                        SectionHeading(title: "Support")
                     }
-                }.listRowBackground(GlassBackground(shape: Rectangle()))
-            }.glassListCanvas().navigationTitle("Profile")
+                }
+            }.tabCanvas().navigationTitle("Profile")
+                .alert("Display name", isPresented: $editingName) {
+                    TextField("Your name", text: $draftName).textContentType(.nickname)
+                    Button("Cancel", role: .cancel) {}
+                    Button("Save") { name = draftName.trimmingCharacters(in: .whitespacesAndNewlines) }
+                }
+                .onDisappear { speaker.stop() }
                 // A new selection replaces the previous photo-loading task.
                 // `.task(id:)` runs this async code whenever `photo` changes, cancelling any earlier run.
                 .task(id: photo) {

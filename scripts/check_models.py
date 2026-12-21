@@ -36,6 +36,7 @@ SOURCES = [
     "Argus/Navigation/ArrivalDetector.swift",
     "Argus/Navigation/InstructionAnnouncer.swift",
     "Argus/Navigation/RouteGuidanceEngine.swift",
+    "Argus/Navigation/SimulatedWalk.swift",
     "Tests/LiveNavigationChecks.swift",
     "Tests/WalkModelChecks.swift",
     "Tests/NavigationChecks.swift",

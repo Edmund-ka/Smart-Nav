@@ -29,8 +29,8 @@ struct SavedPlacesView: View {
                             })
                     ) { Label(place.name, systemImage: place.icon) }
                 }
-            }.listRowBackground(GlassBackground(shape: Rectangle()))
-        }.glassListCanvas().navigationTitle("Saved places").navigationBarTitleDisplayMode(.inline)
+            }
+        }.detailCanvas().navigationTitle("Saved places").navigationBarTitleDisplayMode(.inline)
     }
 }
 

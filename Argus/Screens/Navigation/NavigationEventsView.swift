@@ -46,7 +46,7 @@ struct NavigationEventsView: View {
                     }
                 }
             }
-        }.navigationTitle("Evaluation")
+        }.detailCanvas().navigationTitle("Evaluation")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
     }

@@ -18,6 +18,7 @@ import SwiftUI
 struct WalkRecordingView: View {
     @EnvironmentObject private var maps: CampusMapStore
     @EnvironmentObject private var recorder: WalkRecorder
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var walkName = ""
     @State private var deleting: WalkData?  // The walk waiting for delete confirmation.
     @State private var discard = false
@@ -36,81 +37,94 @@ struct WalkRecordingView: View {
             List {
                 Group {
                     Section {
-                        VStack(alignment: .leading, spacing: 14) {
-                            // Header: icon and title change with the state (recording / unsaved draft / new).
-                            HStack(spacing: Spacing.m) {
-                                IconBadge(
-                                    symbol: recorder.recording
-                                        ? "record.circle.fill" : recorder.draft != nil ? "checkmark" : "figure.walk",
-                                    tint: recorder.recording
-                                        ? .red : recorder.draft != nil ? AppColors.success : AppColors.accent,
-                                    size: 44
-                                )
-                                .symbolEffect(.pulse, isActive: recorder.recording)
-                                VStack(alignment: .leading, spacing: 0) {
-                                    Text(
-                                        recorder.recording
-                                            ? "Recording your walk"
-                                            : recorder.draft != nil ? "Save this walk?" : "New walk"
-                                    )
-                                    .font(.poppins(.title3, weight: .bold)).accessibilityAddTraits(.isHeader)
-                                    Text("GPS, distance and movement for route evaluation")
-                                        .font(.poppins(.caption)).foregroundStyle(AppColors.secondaryInk)
-                                }
+                        VStack(alignment: .leading, spacing: 10) {
+                            TabHeading(title: "Record")
+                            if recorder.draft == nil {
+                                VStack(alignment: .leading, spacing: 20) {
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 5) {
+                                            Text("New walk").font(.poppins(.title, weight: .bold))
+                                            Text("Track your route, distance and time.")
+                                                .font(.poppins(.subheadline)).fixedSize(
+                                                    horizontal: false, vertical: true)
+                                        }
+                                        Spacer(minLength: 4)
+                                        if !typeSize.isAccessibilitySize {
+                                            Image(systemName: "figure.walk")
+                                                .font(.system(size: 44, weight: .medium))
+                                                .frame(width: 76, height: 76)
+                                                .background(.white.opacity(0.12), in: Circle())
+                                                .overlay(Circle().stroke(.white.opacity(0.25)))
+                                                .accessibilityHidden(true)
+                                        }
+                                    }.foregroundStyle(.white)
+                                    PrimaryButton(title: "Start recording", icon: "record.circle") {
+                                        recorder.start(graph: maps.graph)
+                                    }
+                                }.routePanel()
+                                tip("iphone", "Keep Argus open while recording. You can switch tabs.")
+                                    .padding(.horizontal, 8).foregroundStyle(AppColors.secondaryInk)
                             }
                             if let walk = recorder.draft {
-                                if recorder.recording {
-                                    // TimelineView redraws its content every second so the elapsed time ticks.
-                                    TimelineView(.periodic(from: .now, by: 1)) { context in
-                                        metrics(walk, duration: context.date.timeIntervalSince(walk.started))
-                                    }
-                                    Menu {
-                                        ForEach(["Turn", "Left route", "Rejoined route", "Arrived"], id: \.self) {
-                                            label in
-                                            Button(label) { recorder.mark(label) }
+                                VStack(alignment: .leading, spacing: 14) {
+                                    Label(
+                                        recorder.recording ? "Recording walk" : "Save this walk?",
+                                        systemImage: recorder.recording ? "record.circle.fill" : "checkmark.circle.fill"
+                                    )
+                                    .font(.poppins(.title3, weight: .bold))
+                                    .foregroundStyle(recorder.recording ? Color.red : AppColors.ink)
+                                    if recorder.recording {
+                                        // TimelineView redraws its content every second so the elapsed time ticks.
+                                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                                            metrics(walk, duration: context.date.timeIntervalSince(walk.started))
                                         }
-                                    } label: {
-                                        Label("Mark an event", systemImage: "flag.fill").frame(minHeight: 48)
+                                        Menu {
+                                            ForEach(["Turn", "Left route", "Rejoined route", "Arrived"], id: \.self) {
+                                                label in
+                                                Button(label) { recorder.mark(label) }
+                                            }
+                                        } label: {
+                                            Label("Mark an event", systemImage: "flag.fill").frame(minHeight: 48)
+                                        }
+                                        if let mark = walk.marks?.last {
+                                            Text("Last mark: \(mark.label)").font(.poppins(.caption))
+                                        }
+                                        PrimaryButton(title: "Stop recording", icon: "stop.fill") { recorder.stop() }
+                                    } else {
+                                        // Stopped but not saved: show final numbers, a name field, Save and Discard.
+                                        metrics(walk, duration: walk.duration)
+                                        TextField("Walk name (optional)", text: $walkName).textFieldStyle(
+                                            .roundedBorder)
+                                        PrimaryButton(title: "Save walk", icon: "checkmark") {
+                                            recorder.save(name: walkName)
+                                            // Only clear the name field if the save worked (the draft is gone).
+                                            if recorder.draft == nil { walkName = "" }
+                                        }
+                                        Button("Discard recording", role: .destructive) { discard = true }.frame(
+                                            minHeight: 44)
                                     }
-                                    if let mark = walk.marks?.last {
-                                        Text("Last mark: \(mark.label)").font(.poppins(.caption))
-                                    }
-                                    PrimaryButton(title: "Stop recording", icon: "stop.fill") { recorder.stop() }
-                                } else {
-                                    // Stopped but not saved: show final numbers, a name field, Save and Discard.
-                                    metrics(walk, duration: walk.duration)
-                                    TextField("Walk name (optional)", text: $walkName).textFieldStyle(.roundedBorder)
-                                    PrimaryButton(title: "Save walk", icon: "checkmark") {
-                                        recorder.save(name: walkName)
-                                        // Only clear the name field if the save worked (the draft is gone).
-                                        if recorder.draft == nil { walkName = "" }
-                                    }
-                                    Button("Discard recording", role: .destructive) { discard = true }.frame(
-                                        minHeight: 44)
                                 }
-                            } else {
-                                PrimaryButton(title: "Start recording", icon: "record.circle") {
-                                    recorder.start(graph: maps.graph)
-                                }
+                                .padding(16).background(.white, in: RoundedRectangle(cornerRadius: 24))
                             }
                             if let message = recorder.message, !message.isEmpty {
                                 Text(message).font(.poppins(.callout)).foregroundStyle(AppColors.secondaryInk)
                             }
-                        }.padding(.vertical, 12)
-                    } footer: {
-                        VStack(alignment: .leading, spacing: 6) {
-                            tip("iphone", "Keep Argus open; leaving the app stops capture.")
-                            tip("square.grid.2x2", "Switching tabs is fine.")
-                            tip("lock.fill", "Walks stay on this iPhone.")
                         }
-                        .padding(.top, 4)
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                     }
-                    // List of saved walks.
-                    Section("Saved walks") {
+                    Section {
                         if recorder.walks.isEmpty {
-                            ContentUnavailableView(
-                                "No saved walks", systemImage: "figure.walk",
-                                description: Text("Saved routes and metrics will appear here."))
+                            HStack(spacing: 14) {
+                                Image(systemName: "shoeprints.fill").font(.title2)
+                                    .frame(width: 48, height: 48).background(AppColors.mist, in: Circle())
+                                    .accessibilityHidden(true)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text("No saved walks yet").font(.poppins(.subheadline, weight: .semibold))
+                                    Text("Your walks stay on this iPhone.")
+                                        .font(.poppins(.caption)).foregroundStyle(AppColors.secondaryInk)
+                                }
+                            }.padding(.vertical, 9)
                         }
                         ForEach(recorder.walks) { walk in
                             NavigationLink {
@@ -132,21 +146,36 @@ struct WalkRecordingView: View {
                             // Swipe left on a row to reveal a Delete button.
                             .swipeActions { Button("Delete", role: .destructive) { deleting = walk } }
                         }
+                    } header: {
+                        SectionHeading(title: "Saved walks")
                     }
                     // The bundled reference walk, hidden if the same walk has already been saved on this phone.
                     if let sample = Self.sample, !recorder.walks.contains(where: { $0.id == sample.id }) {
-                        Section("Reference recording") {
+                        Section {
                             NavigationLink {
                                 WalkReplayView(walk: sample, exportURL: nil)
                             } label: {
-                                BadgeLabel(
-                                    title: "Boyd Hall to library · recorded GPS", symbol: "play.circle.fill",
-                                    tint: AppColors.accent)
+                                HStack(spacing: 14) {
+                                    Image(systemName: "play.fill").font(.headline)
+                                        .frame(width: 48, height: 48)
+                                        .foregroundStyle(AppColors.ink)
+                                        .background(AppColors.accent.opacity(0.24), in: Circle())
+                                        .accessibilityHidden(true)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text("Boyd Hall → Library").font(.poppins(.subheadline, weight: .semibold))
+                                        Text(
+                                            "Replay recorded GPS · \(Duration.seconds(sample.duration).formatted(.time(pattern: .minuteSecond)))"
+                                        )
+                                        .font(.poppins(.caption)).foregroundStyle(AppColors.secondaryInk)
+                                    }
+                                }.padding(.vertical, 9)
                             }
+                        } header: {
+                            SectionHeading(title: "Sample walk")
                         }
                     }
-                }.listRowBackground(GlassBackground(shape: Rectangle()))
-            }.glassListCanvas().navigationTitle("Record")
+                }
+            }.tabCanvas().navigationTitle("Record")
                 .confirmationDialog("Discard this unsaved recording?", isPresented: $discard, titleVisibility: .visible)
             {
                 Button("Discard recording", role: .destructive) {
@@ -172,7 +201,8 @@ struct WalkRecordingView: View {
 
     // A row of three statistic tiles: elapsed time, GPS reading count, and latest accuracy.
     private func metrics(_ walk: WalkData, duration: TimeInterval) -> some View {
-        HStack(spacing: Spacing.s) {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout(spacing: 8))
+        return layout {
             StatTile(
                 value: Duration.seconds(max(0, duration)).formatted(.time(pattern: .minuteSecond)), label: "Elapsed")
             StatTile(value: "\(walk.readings.count)", label: "GPS fixes")

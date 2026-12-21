@@ -89,8 +89,8 @@ struct WalkDetailView: View {
                             Button("Delete walk", role: .destructive) { deleting = true }
                         }
                         if let message = recorder.message, !message.isEmpty { Text(message).font(.poppins(.caption)) }
-                    }.listRowBackground(GlassBackground(shape: Rectangle()))
-                }.glassListCanvas()
+                    }
+                }.detailCanvas()
                     // Rename pop-up with a text field.
                     .alert("Rename walk", isPresented: $renaming) {
                         TextField("Walk name", text: $name)

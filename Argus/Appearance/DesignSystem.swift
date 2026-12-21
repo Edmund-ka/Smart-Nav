@@ -84,7 +84,7 @@ struct StatTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Spacing.m)
-        .background(.white.opacity(0.55), in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+        .background(AppColors.mist.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
         .accessibilityElement(children: .combine)  // VoiceOver reads value and label together.
     }
 }

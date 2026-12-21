@@ -60,7 +60,7 @@ struct CampusDataView: View {
             }
             if let error = maps.error { Text(error).foregroundStyle(.red) }
         }
-        .navigationTitle("Campus map data")
+        .detailCanvas().navigationTitle("Campus map data")
         // The system file picker, limited to JSON and GeoJSON files, one file at a time.
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json, .geoJSON], allowsMultipleSelection: false) {
             result in

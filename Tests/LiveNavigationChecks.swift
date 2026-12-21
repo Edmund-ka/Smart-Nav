@@ -11,6 +11,7 @@ import Foundation
 
 enum LiveNavigationChecks {
     static func run() {
+        checkSimulatedWalk()
         checkDistanceAndProjection()
         checkManeuverPlacementAndKinds()
         checkProgressAndStepAdvancement()
@@ -26,6 +27,61 @@ enum LiveNavigationChecks {
         print(
             "PASS: live navigation distance, projection, progress, step advance, parallel paths, off-route, accuracy filter, cooldown, arrival, speech de-duplication, state transitions and reroute reset"
         )
+    }
+
+    static func checkSimulatedWalk() {
+        let route = lRoute()
+        let end = route.coordinates.last!
+        let destination = destination(at: end)
+        let unmarked = NavigationRoute(coordinates: route.coordinates, expectedTravelTime: 0, steps: [])
+        var bend = SimulatedWalk(route: unmarked, destination: destination)
+        precondition(abs((bend.nextTurn ?? 0) - 200) < 1)
+        bend.inject(.miss)
+        for _ in 0..<200 { _ = bend.advance() }
+        precondition(bend.engine.isRerouteInFlight)
+        let shortRoute = NavigationRoute(
+            coordinates: [origin, point(east: 80, north: 0)], expectedTravelTime: 0, steps: [])
+        var gap = SimulatedWalk(route: shortRoute, destination: destination)
+        for _ in 0..<80 { _ = gap.advance() }
+        precondition(gap.engine.hasArrived && gap.instruction.contains("selected pin"))
+        for fault in [nil, .drift, .outage] as [SimulatedWalk.Incident?] {
+            var walk = SimulatedWalk(route: route, destination: destination)
+            _ = walk.start()
+            for _ in 0..<20 { _ = walk.advance() }
+            let before = walk.engine.progress.distanceTraveled
+            if let fault { walk.inject(fault) }
+            for _ in 0..<15 { _ = walk.advance() }
+            if fault != nil {
+                precondition(walk.engine.progress.distanceTraveled == before)
+                if fault == .outage { precondition(walk.fix == nil) }
+                if fault == .drift {
+                    precondition(walk.engine.lastReadingQuality == .imprecise)
+                    precondition(walk.fix!.coordinate.distance(to: walk.position) > 35)
+                }
+            }
+            _ = walk.advance()
+            precondition(walk.incident == nil && walk.engine.progress.distanceTraveled > before)
+            for _ in 0..<300 { _ = walk.advance() }
+            precondition(walk.engine.hasArrived && walk.reroutes == 0)
+        }
+        for fault in [SimulatedWalk.Incident.miss, .depart] {
+            var walk = SimulatedWalk(route: route, destination: destination)
+            walk.inject(fault)
+            var requests = 0
+            for _ in 0..<240 {
+                if walk.advance().contains(.requestReroute) { requests += 1 }
+            }
+            precondition(requests == 1 && walk.engine.isOffRoute)
+            if fault == .miss { precondition(walk.position.longitude > route.coordinates[2].longitude) }
+            let replacement = NavigationRoute(coordinates: [walk.position, end], expectedTravelTime: 0, steps: [])
+            _ = walk.replaceRoute(replacement)
+            precondition(walk.nextTurn == nil)
+            walk.inject(.miss)
+            precondition(walk.incident == nil)
+            for _ in 0..<400 { _ = walk.advance() }
+            precondition(walk.reroutes == 1 && walk.engine.hasArrived)
+        }
+        print("PASS: simulated walk, GPS loss and drift recovery, missed turn, forced departure, reroute and arrival")
     }
 
     // MARK: Helpers

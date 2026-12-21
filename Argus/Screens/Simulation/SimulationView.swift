@@ -28,7 +28,7 @@ struct SimulationView: View {
     @State private var showingEvaluation = false
     // A fixed starting time (November 2023) for the simulated sensor clock, so each run is identical.
     private let sensorStart = Date(timeIntervalSince1970: 1_700_000_000)
-    @State private var alert: String?
+    @State private var showingDetails = false
     @State private var checkpoint: AccessibilityCheckpoint?  // The checkpoint currently being shown.
     @State private var visitedCheckpoints: Set<String> = []
     @State private var events: [String] = []  // Messages shown in the "Scenario results" log.
@@ -37,9 +37,8 @@ struct SimulationView: View {
     @State private var speed = 4.0  // Playback speed multiplier (1× or 4×).
     @State private var camera: MapCameraPosition = .automatic
     @State private var showImages = false  // Map view or campus photo view.
-    @State private var lastInstruction = "Start the simulation to hear directions."
-    @AppStorage("speechRate") private var speechRate = 0.5
-    @AppStorage("guidanceHaptics") private var haptics = true
+    @State private var lastInstruction = "Alerts are scripted for this walk."
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -64,63 +63,102 @@ struct SimulationView: View {
         Group {
             if let route = Self.route {
                 VStack(spacing: 0) {
-                    if showImages {
-                        // `.equatable()` makes SwiftUI skip redrawing the photo unless its name/description change.
-                        CampusPhotoView(name: scene.name, description: scene.description)
-                            .equatable()
-                            .frame(maxWidth: .infinity).frame(maxHeight: .infinity)
-                            .background(GlassBackground(shape: RoundedRectangle(cornerRadius: 18)))
-                            .clipShape(RoundedRectangle(cornerRadius: 18))
-                        Text(scene.description).font(.poppins(.caption)).foregroundStyle(AppColors.secondaryInk)
-                    } else {
-                        Map(position: $camera) {
-                            // Route line: a wide white outline under a pink line.
-                            MapPolyline(route.line).stroke(
-                                .white, style: StrokeStyle(lineWidth: 13, lineCap: .round, lineJoin: .round))
-                            MapPolyline(route.line).stroke(
-                                AppColors.accent, style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
-                            Annotation("Boyd Hall", coordinate: route.points[0].coordinate, anchor: .bottom) {
-                                PlacePin(icon: "building.2.fill", tint: AppColors.ink)
-                            }
-                            Annotation("Library", coordinate: route.coordinate(at: route.length), anchor: .bottom) {
-                                PlacePin(icon: "books.vertical.fill", pulsing: true)
-                            }
-                            // A tappable marker for each checkpoint, placed by its fraction along the route.
-                            ForEach(AccessibilityCheckpoint.examples) { point in
-                                Annotation(point.title, coordinate: route.coordinate(at: route.length * point.fraction))
-                                {
-                                    Button {
-                                        present(point)
-                                    } label: {
-                                        Image(systemName: point.symbol)
-                                            .font(.system(size: 13, weight: .semibold))
-                                            .foregroundStyle(AppColors.ink)
-                                            .frame(width: 28, height: 28)
-                                            .background(AppColors.mist, in: Circle())
-                                            .overlay(Circle().stroke(AppColors.ink, lineWidth: 1.5))
-                                            .frame(width: 44, height: 44)  // Larger invisible touch area.
-                                            .contentShape(Rectangle())
-                                    }.accessibilityLabel("\(point.title). \(point.source)")
+                    VStack(spacing: 0) {
+                        if showImages {
+                            // `.equatable()` makes SwiftUI skip redrawing the photo unless its name/description change.
+                            CampusPhotoView(name: scene.name, description: scene.description)
+                                .equatable()
+                                .frame(maxWidth: .infinity).frame(maxHeight: .infinity)
+                                .background(GlassBackground(shape: RoundedRectangle(cornerRadius: 18)))
+                                .clipShape(RoundedRectangle(cornerRadius: 18))
+                            Text(scene.description).font(.poppins(.caption)).foregroundStyle(AppColors.secondaryInk)
+                        } else {
+                            Map(position: $camera) {
+                                // Route line: a wide white outline under a pink line.
+                                MapPolyline(route.line).stroke(
+                                    .white, style: StrokeStyle(lineWidth: 13, lineCap: .round, lineJoin: .round))
+                                MapPolyline(route.line).stroke(
+                                    AppColors.accent,
+                                    style: StrokeStyle(lineWidth: 8, lineCap: .round, lineJoin: .round))
+                                Annotation("Boyd Hall", coordinate: route.points[0].coordinate, anchor: .bottom) {
+                                    PlacePin(icon: "building.2.fill", tint: AppColors.ink)
                                 }
+                                Annotation("Library", coordinate: route.coordinate(at: route.length), anchor: .bottom) {
+                                    PlacePin(icon: "books.vertical.fill", pulsing: !reduceMotion)
+                                }
+                                // A tappable marker for each checkpoint, placed by its fraction along the route.
+                                ForEach(AccessibilityCheckpoint.examples) { point in
+                                    Annotation(
+                                        point.title, coordinate: route.coordinate(at: route.length * point.fraction),
+                                        anchor: point.fraction < 0.05 || point.fraction > 0.95 ? .top : .center
+                                    ) {
+                                        Button {
+                                            present(point)
+                                        } label: {
+                                            Image(systemName: point.symbol)
+                                                .font(.system(size: 13, weight: .semibold))
+                                                .foregroundStyle(AppColors.ink)
+                                                .frame(width: 28, height: 28)
+                                                .background(AppColors.mist, in: Circle())
+                                                .overlay(Circle().stroke(AppColors.ink, lineWidth: 1.5))
+                                                .frame(width: 44, height: 44)  // Larger invisible touch area.
+                                                .contentShape(Rectangle())
+                                        }.accessibilityLabel("\(point.title). \(point.source)")
+                                    }.annotationTitles(.hidden)
+                                }
+                                if step > 0 {
+                                    // The walker, drawn at the (possibly off-route) scripted position.
+                                    Annotation(
+                                        "Simulated walker", coordinate: route.sample(step, scenario).position.coordinate
+                                    ) {
+                                        Image(systemName: "figure.walk.circle.fill").font(.poppins(.title))
+                                            .foregroundStyle(
+                                                .white, AppColors.accent)
+                                    }
+                                }
+                            }.mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
+                                .mapControlVisibility(.hidden)
+                                .accessibilityLabel("Simulation route map. Progress and instructions are below.")
+                        }
+                    }
+                    .frame(maxHeight: .infinity)
+                    .safeAreaInset(edge: .top, spacing: 0) {
+                        HStack {
+                            Chip(text: "Simulation", symbol: "figure.walk.motion")
+                                .background(.white, in: Capsule())
+                            Spacer()
+                            Button {
+                                playing = false
+                                speaker.stop()
+                                showingDetails = true
+                            } label: {
+                                Image(systemName: "list.bullet")
+                                    .font(.headline)
+                                    .frame(width: 44, height: 44)
+                                    .background(.white, in: Circle())
+                            }.accessibilityLabel("Accessibility points and simulation results")
+                            Button {
+                                showImages.toggle()
+                            } label: {
+                                Label(
+                                    showImages ? "Map" : "Photos", systemImage: showImages ? "map.fill" : "photo.fill"
+                                )
+                                .font(.poppins(.footnote, weight: .semibold))
+                                .padding(.horizontal, 16).frame(minHeight: 44)
+                                .background(.white, in: Capsule())
                             }
-                            // The walker, drawn at the (possibly off-route) scripted position.
-                            Annotation("Simulated walker", coordinate: route.sample(step, scenario).position.coordinate)
-                            {
-                                Image(systemName: "figure.walk.circle.fill").font(.poppins(.title)).foregroundStyle(
-                                    .white, AppColors.accent)
-                            }
-                        }.mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll))
-                            .mapControlVisibility(.hidden)
-                            .accessibilityLabel("Simulation route map. Progress and instructions are below.")
+                        }.padding(.horizontal, 18).padding(.vertical, 4)
+                            .shadow(color: AppColors.ink.opacity(0.12), radius: 8, y: 3)
                     }
                     ScrollView { controls(route) }
-                        .frame(maxHeight: 380)
+                        .frame(maxHeight: 426)
                         .scrollBounceBehavior(.basedOnSize)
                         .background(
-                            GlassBackground(
-                                shape: UnevenRoundedRectangle(
-                                    topLeadingRadius: Radius.sheet, topTrailingRadius: Radius.sheet)))
+                            .white,
+                            in: UnevenRoundedRectangle(
+                                topLeadingRadius: Radius.sheet, topTrailingRadius: Radius.sheet))
                 }
+                .background(AppColors.mist.ignoresSafeArea())
                 .onAppear {
                     // Frame the whole route with 200 map-point padding on each side.
                     camera = .rect(route.line.boundingMapRect.insetBy(dx: -200, dy: -200))
@@ -129,6 +167,7 @@ struct SimulationView: View {
                         if ProcessInfo.processInfo.arguments.contains("--run-demo") { playing = true }
                     #endif
                 }
+                .sheet(isPresented: $showingDetails) { details }
                 .sheet(isPresented: $showingEvaluation) {
                     if let session { NavigationStack { NavigationEventsView(session: session, expected: nil) } }
                 }
@@ -155,7 +194,6 @@ struct SimulationView: View {
                         let newEvents = session?.receive(reading, now: time) ?? []
                         if let last = newEvents.last {
                             lastInstruction = last.message
-                            alert = nil
                             events.append(contentsOf: newEvents.map(\.message))
                             speaker.announce(newEvents)
                         }
@@ -196,35 +234,30 @@ struct SimulationView: View {
     }
     // Hierarchy: what is happening (status), how far (progress), the one main action, then settings.
     private func controls(_ route: SimulationRoute) -> some View {
-        VStack(alignment: .leading, spacing: Spacing.l) {
-            // Title row.
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Boyd Hall → Library").font(.poppins(.title3, weight: .bold))
-                        .accessibilityAddTraits(.isHeader)
-                    Text("\(Int(route.length)) m · scripted obstacle cues, not live detection")
-                        .font(.poppins(.caption)).foregroundStyle(AppColors.secondaryInk)
-                }
-                Spacer()
-                Chip(text: "Demo", symbol: "play.rectangle.fill")
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Boyd Hall → Library").font(.poppins(.title2, weight: .bold))
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                Text("\(Int(route.length)) m").font(.poppins(.subheadline, weight: .semibold))
+                    .foregroundStyle(AppColors.secondaryInk)
             }
             // Status card: shows the active checkpoint if there is one, otherwise the walk status.
             HStack(alignment: .top, spacing: Spacing.m) {
                 IconBadge(
                     symbol: checkpoint?.symbol ?? statusSymbol,
-                    tint: checkpoint != nil ? AppColors.warning : AppColors.ink, size: 40)
+                    tint: checkpoint != nil ? AppColors.warning : .white.opacity(0.18), size: 40)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(checkpoint?.title ?? statusTitle).font(.poppins(.headline, weight: .semibold))
-                    Text(checkpoint?.description ?? alert ?? lastInstruction).font(.poppins(.callout))
-                        .foregroundStyle(AppColors.secondaryInk).lineLimit(3)
+                    Text(checkpoint?.description ?? lastInstruction).font(.poppins(.callout))
+                        .foregroundStyle(AppColors.mist).fixedSize(horizontal: false, vertical: true)
                     if let checkpoint {
-                        Text(checkpoint.source).font(.poppins(.caption2)).foregroundStyle(AppColors.secondaryInk)
+                        Text(checkpoint.source).font(.poppins(.caption2)).foregroundStyle(AppColors.mist)
                     }
                 }
                 Spacer(minLength: 0)
             }
-            .padding(Spacing.m)
-            .background(.white.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+            .foregroundStyle(.white).routePanel(inset: 15)
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.updatesFrequently)
             .animation(reduceMotion ? nil : .smooth(duration: 0.3), value: checkpoint?.id)
@@ -246,12 +279,11 @@ struct SimulationView: View {
                     reset()
                 }
                 PrimaryButton(
-                    title: playing ? "Pause" : session?.status == .arrived ? "Play again" : "Play",
+                    title: playing ? "Pause" : session?.status == .arrived ? "Replay" : step > 0 ? "Resume" : "Play",
                     icon: playing ? "pause.fill" : "play.fill"
                 ) {
                     if session?.status == .arrived { reset() }
                     checkpoint = nil
-                    alert = nil
                     playing.toggle()  // Changing `playing` restarts or cancels the playback task above.
                     if playing && step == 0 { speak("Starting the simulated walk from Boyd Hall to the library.") }
                     if !playing { speaker.stop() }
@@ -259,13 +291,15 @@ struct SimulationView: View {
                 RoundIconButton(symbol: "speaker.wave.2.fill", label: "Repeat instruction") { speak(lastInstruction) }
             }
             // Settings: scenario and speed. Changing the scenario stops and resets the walk.
-            HStack(spacing: Spacing.m) {
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout()) : AnyLayout(HStackLayout(spacing: 12))
+            layout {
                 Menu {
                     Picker("Scenario", selection: $scenario) {
                         ForEach(WalkScenario.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }
                 } label: {
-                    settingLabel("Scenario", scenario.rawValue, "figure.walk.motion")
+                    settingLabel(
+                        "Scenario", scenario.rawValue, "point.topleft.down.to.point.bottomright.curvepath.fill")
                 }
                 .onChange(of: scenario) {
                     playing = false
@@ -278,47 +312,61 @@ struct SimulationView: View {
                 .pickerStyle(.segmented).frame(width: 96)
                 .accessibilityLabel("Playback speed")
             }
-            Picker("View", selection: $showImages) {
-                Text("Map").tag(false)
-                Text("Campus images").tag(true)
-            }.pickerStyle(.segmented)
-            // Expandable list of checkpoints; tapping one previews its cue.
-            DisclosureGroup("Accessibility points · \(AccessibilityCheckpoint.examples.count)") {
-                ForEach(AccessibilityCheckpoint.examples) { point in
-                    Button {
-                        present(point)
-                    } label: {
-                        BadgeLabel(title: point.title, symbol: point.symbol, tint: AppColors.warning)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    }.buttonStyle(.plain)
-                }
-            }
-            .font(.poppins(.subheadline, weight: .semibold))
-            // Log of everything announced so far, plus a link to the full evaluation.
-            if !events.isEmpty {
-                DisclosureGroup("Scenario results · \(events.count)") {
-                    Button("Open navigation evaluation", systemImage: "list.bullet.rectangle") {
-                        showingEvaluation = true
-                    }.frame(minHeight: 44)
-                    ForEach(Array(events.enumerated()), id: \.offset) { _, event in
-                        Text(event).font(.poppins(.caption))
-                    }
-                }
-                .font(.poppins(.subheadline, weight: .semibold))
-            }
         }
         .tint(AppColors.ink)
-        .padding(.horizontal, Spacing.xl).padding(.top, Spacing.xl).padding(.bottom, Spacing.m)
+        .padding(.horizontal, 18).padding(.top, 16).padding(.bottom, Spacing.m)
+    }
+
+    private var details: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(AccessibilityCheckpoint.examples) { point in
+                        Button {
+                            showingDetails = false
+                            present(point)
+                        } label: {
+                            BadgeLabel(title: point.title, symbol: point.symbol, tint: AppColors.ink)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }.buttonStyle(.plain)
+                    }
+                } header: {
+                    SectionHeading(title: "Accessibility points")
+                } footer: {
+                    Text("Tap a point to hear its scripted cue. Locations are approximate.")
+                }
+                Section {
+                    if events.isEmpty {
+                        Text("Play the walk to see guidance events here.").font(.poppins(.subheadline))
+                    } else {
+                        if let session {
+                            NavigationLink("Navigation evaluation") {
+                                NavigationEventsView(session: session, expected: nil)
+                            }
+                        }
+                        ForEach(Array(events.enumerated()), id: \.offset) { _, event in
+                            Text(event).font(.poppins(.subheadline))
+                        }
+                    }
+                } header: {
+                    SectionHeading(title: "Scenario results")
+                }
+            }
+            .detailCanvas()
+            .navigationTitle("Simulation details")
+            .toolbar { Button("Done") { showingDetails = false } }
+        }
+        .presentationDetents([.medium, .large])
     }
 
     private var statusTitle: String {
         if session?.status == .arrived { return "Arrived at the library" }
         if playing { return "Walking the route" }
-        return step == 0 ? "Ready to start" : "Paused"
+        return step == 0 ? "Simulated guidance" : "Paused"
     }
     private var statusSymbol: String {
         if session?.status == .arrived { return "flag.checkered" }
-        return playing ? "figure.walk" : step == 0 ? "play.fill" : "pause.fill"
+        return playing ? "figure.walk" : step == 0 ? "speaker.wave.2.fill" : "pause.fill"
     }
 
     // A menu label with a small title above the current value.
@@ -327,20 +375,20 @@ struct SimulationView: View {
             Image(systemName: symbol).font(.system(size: 14, weight: .semibold))
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).font(.poppins(.caption2)).foregroundStyle(AppColors.secondaryInk)
-                Text(value).font(.poppins(.subheadline, weight: .semibold)).lineLimit(1)
+                Text(value).font(.poppins(.footnote, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
             Image(systemName: "chevron.up.chevron.down").font(.system(size: 11, weight: .bold))
         }
         .foregroundStyle(AppColors.ink)
         .padding(.horizontal, Spacing.m).frame(minHeight: 48)
-        .background(.white.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
+        .background(
+            AppColors.mist.opacity(0.65), in: RoundedRectangle(cornerRadius: Radius.control, style: .continuous))
     }
 
     /// Manual inspection does not mark a checkpoint visited; walking past it still triggers its cue.
     private func present(_ point: AccessibilityCheckpoint) {
         checkpoint = point
-        alert = nil
         emit(point.description)
     }
 
@@ -363,10 +411,9 @@ struct SimulationView: View {
         step = 0
         // A fresh engine session on the bundled demo map, starting at the fixed sensor time.
         session = try? ReplayInputs.demoSession(source: .simulation, started: sensorStart)
-        alert = nil
         events = []
         checkpoint = nil
         visitedCheckpoints = []
-        lastInstruction = "Start the simulation to hear directions."
+        lastInstruction = "Alerts are scripted for this walk."
     }
 }

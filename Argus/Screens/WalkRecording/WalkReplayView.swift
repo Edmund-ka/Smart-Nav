@@ -62,42 +62,59 @@ struct WalkReplayView: View {
         .navigationTitle("Recorded walk")
         // Control panel pinned to the bottom of the map.
         .safeAreaInset(edge: .bottom) {
-            VStack(alignment: .leading, spacing: 8) {
-                // Older recordings have no map snapshot, so they replay against the demo reference route.
-                Text(
-                    walk.graphSnapshot == nil
-                        ? "Blue: approximate Boyd Hall reference · Orange: GPS · legacy recording"
-                        : "Blue: saved graph route · Orange: recorded GPS"
-                ).font(.poppins(.caption))
-                Text("\(Int(elapsed)) / \(Int(duration)) seconds · \(count) of \(walk.readings.count) readings")
-                    .monospacedDigit()
-                if let motion = walk.motion, let compass = walk.compass {
-                    Text("\(motion.count) motion · \(compass.count) compass").font(.poppins(.caption))
-                }
-                // The most recent manual mark that has been reached in playback.
-                if let mark = walk.marks?.last(where: { $0.time.timeIntervalSince(walk.started) <= elapsed }) {
-                    Text("Walk mark: \(mark.label)")
-                }
-                if let alert { Text(alert).font(.poppins(.headline)) }
-                Picker("Playback speed", selection: $speed) {
-                    Text("1×").tag(1.0)
-                    Text("4×").tag(4.0)
-                }.pickerStyle(.segmented)
-                HStack {
-                    Button(playing ? "Pause" : count == 0 ? "Replay recorded walk" : "Play") {
-                        if elapsed >= duration { reset() }  // At the end, Play starts over.
-                        playing.toggle()
-                    }.buttonStyle(.borderedProminent)
-                    Button("Restart") {
-                        reset()
-                        playing = true
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack {
+                        Label(
+                            walk.graphSnapshot == nil ? "Approximate route" : "Saved route", systemImage: "circle.fill"
+                        )
+                        .foregroundStyle(.blue)
+                        Label("Recorded GPS", systemImage: "circle.fill").foregroundStyle(.orange)
+                    }.font(.poppins(.caption, weight: .semibold))
+                    ProgressView(value: elapsed, total: max(duration, 1)).tint(AppColors.accent)
+                        .accessibilityLabel("Replay progress")
+                    HStack {
+                        Text(
+                            "\(Duration.seconds(elapsed).formatted(.time(pattern: .minuteSecond))) / \(Duration.seconds(duration).formatted(.time(pattern: .minuteSecond)))"
+                        )
+                        Spacer()
+                        Text("\(count) of \(walk.readings.count) fixes")
+                    }.monospacedDigit().font(.poppins(.footnote, weight: .semibold))
+                    if let motion = walk.motion, let compass = walk.compass {
+                        Text("\(motion.count) motion · \(compass.count) compass").font(.poppins(.caption))
                     }
-                }
-                Button("Navigation evaluation") { showingEvaluation = true }
-                if let exportURL { ShareLink("Export walk data", item: exportURL) }
-            }
-            .padding().frame(maxWidth: .infinity, alignment: .leading).background(
-                GlassBackground(shape: UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24)))
+                    // The most recent manual mark that has been reached in playback.
+                    if let mark = walk.marks?.last(where: { $0.time.timeIntervalSince(walk.started) <= elapsed }) {
+                        Text("Walk mark: \(mark.label)")
+                    }
+                    if let alert { Text(alert).font(.poppins(.headline)) }
+                    HStack {
+                        RoundIconButton(symbol: "arrow.counterclockwise", label: "Restart replay") {
+                            reset()
+                            playing = true
+                        }
+                        PrimaryButton(
+                            title: playing ? "Pause" : elapsed >= duration || count == 0 ? "Replay" : "Resume",
+                            icon: playing ? "pause.fill" : "play.fill"
+                        ) {
+                            if elapsed >= duration { reset() }
+                            playing.toggle()
+                            if !playing { speaker.stop() }
+                        }
+                    }
+                    HStack {
+                        Button("Evaluation", systemImage: "chart.bar.fill") { showingEvaluation = true }
+                            .frame(minHeight: 44)
+                        Spacer()
+                        Picker("Playback speed", selection: $speed) {
+                            Text("1×").tag(1.0)
+                            Text("4×").tag(4.0)
+                        }.pickerStyle(.segmented).frame(width: 100)
+                    }
+                    if let exportURL { ShareLink("Export walk data", item: exportURL) }
+                }.padding(18)
+            }.frame(maxHeight: 340).scrollBounceBehavior(.basedOnSize)
+                .background(.white, in: UnevenRoundedRectangle(topLeadingRadius: 24, topTrailingRadius: 24))
         }
         // Playback advances by elapsed clock time; speed changes never skip detector input fixes.
         // The task runs while playing and the app is active; SwiftUI cancels it when either changes.
